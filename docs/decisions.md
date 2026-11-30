@@ -7,3 +7,5 @@
 **Inverses as data.** Interpolation takes `Units`, an inverse for each difference of nodes, instead of assuming a field. Over a field with decidable equality, `Units` can be computed from distinctness. Over other rings, such as `ℤ/n` or polynomial quotients, the requirement is exactly what the proof uses.
 
 **Coefficientwise equality by lookup.** `_≈ᵖ_` is `∀ i → lookup as i ≈ lookup bs i`, the form of the ported proofs. It is equivalent to the standard library's inductive pointwise relation by `Pointwise-lookup`.
+
+**Universe levels.** All modules take rings at arbitrary levels. `Units` therefore lives in `Set (c ⊔ ℓ)`, and its empty case is the polymorphic unit: clients at level zero write `lift tt` (or `tt` from `Data.Unit.Polymorphic.Base`) where the Quest 30 sources wrote `tt`.
