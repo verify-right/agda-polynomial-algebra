@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 -- Newton interpolation by divided differences over a commutative ring.
 -- Only the differences of the given nodes need inverses, and those
 -- inverses are supplied as data.

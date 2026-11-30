@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 -- Synthetic division by X - r and the remainder theorem, without inverses.
 open import Algebra.Bundles using (CommutativeRing)
 module Polynomial.Division {c ℓ} (R : CommutativeRing c ℓ) where

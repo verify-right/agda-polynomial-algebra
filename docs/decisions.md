@@ -9,3 +9,5 @@
 **Coefficientwise equality by lookup.** `_≈ᵖ_` is `∀ i → lookup as i ≈ lookup bs i`, the form of the ported proofs. It is equivalent to the standard library's inductive pointwise relation by `Pointwise-lookup`.
 
 **Universe levels.** All modules take rings at arbitrary levels. `Units` therefore lives in `Set (c ⊔ ℓ)`, and its empty case is the polymorphic unit: clients at level zero write `lift tt` (or `tt` from `Data.Unit.Polymorphic.Base`) where the Quest 30 sources wrote `tt`.
+
+**Cubical compatibility.** Modules are checked with `--cubical-compatible`, the standard library's setting, so that they can be imported from both `--without-K` and cubical-compatible developments. As in the standard library, the warning about indexed matches that do not compute on transports is disabled in the library file.

@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 -- Executable examples over the rational numbers of the standard library.
 module Polynomial.Examples where
 

@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 -- Polynomials as coefficient vectors, lowest degree first.
 -- A vector of length n represents a polynomial of degree below n;
 -- trailing zero coefficients are kept, so equality is coefficientwise.

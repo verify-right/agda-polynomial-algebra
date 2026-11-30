@@ -1,3 +1,4 @@
 name: agda-polynomial-algebra
 include: src
 depend: standard-library-2.4
+flags: -WnoUnsupportedIndexedMatch
