@@ -15,6 +15,8 @@ A polynomial of degree below `n` is its coefficient vector `Vec Carrier n`, lowe
 | `eval : ∀ {n} → Vec Carrier n → Carrier → Carrier` | [Horner's method](https://en.wikipedia.org/wiki/Horner%27s_method) $a_0+x(a_1+x(\cdots))$, defined as `foldr′` of the vector. |
 | `eval-cong : ∀ {n} (as bs : Vec Carrier n) → as ≈ᵖ bs → ∀ x → eval as x ≈ eval bs x` | Equal coefficients give equal values. |
 
+| `eval-append : ∀ {m n} (as : Vec Carrier m) (bs : Vec Carrier n) x → eval (as ++ bs) x ≈ eval as x + (x ^ m) * eval bs x` | Appending $b$ to $a$ gives $a+X^m b$. `_^_` is the standard library's `Algebra.Definitions.RawSemiring._^_`. |
+
 `as ≈ᵖ bs` is `∀ i → lookup as i ≈ lookup bs i`. The standard library's inductive `Data.Vec.Relation.Binary.Pointwise.Inductive.Pointwise` is equivalent by `Pointwise-lookup`.
 
 ## Synthetic division
@@ -46,6 +48,43 @@ Together, `at-nodes` and `recover` say that evaluation at the nodes and `interpo
 
 Mathlib's [Lagrange.lean] constructs the Lagrange form over a field (`Lagrange.interpolate`, `eval_interpolate_at_node`) and proves uniqueness from a degree bound (`eq_of_degree_sub_lt_of_eval_finset_eq`). agda-sumcheck's `Ring.LagrangeInverse` gives the Lagrange form over a commutative ring with certified barycentric weights.
 
+## Products
+
+[Convolution.agda](src/Polynomial/Convolution.agda) and [Negacyclic.agda](src/Polynomial/Negacyclic.agda), over any commutative ring. `Negacyclic` takes a normal form `nf` for coefficients with `nf-correct : ∀ x → nf x ≈ x`; the identity is always valid. [Tutorial](docs/002_negacyclic-crt.md).
+
+| Agda | Mathematical content |
+|---|---|
+| `convolution : ∀ {m n} → Vec Carrier m → Vec Carrier n → ℕ → Carrier` | Coefficient $k$ of the ordinary product, $\sum_{i+j=k} a_i b_j$. |
+| `convolution-eval : ∀ {m n} (as : Vec Carrier m) (bs : Vec Carrier n) x → prefix (n +ℕ m) (convolution as bs) x ≈ eval as x * eval bs x` | Evaluation is multiplicative. |
+| `mul : ∀ {n} → Poly n → Poly n → Poly n` | Multiplication in $R[X]/(X^n+1)$: coefficient $i$ is $c_i-c_{i+n}$. |
+| `negacyclic-mul-eval : ∀ {n} (a b : Poly n) x → x ^ n ≈ - 1# → eval (mul a b) x ≈ eval a x * eval b x` | Evaluation at a root of $X^n+1$ is multiplicative. |
+| `add-assoc`, `add-comm`, `add-identity`, `add-inverse`, `scale-add`, `scale-assoc`, `scale-one` | Coefficientwise module laws. |
+
+## Change of coefficients
+
+[Projection.agda](src/Polynomial/Projection.agda), for commutative rings `R`, `S` and `φ : Carrier R → Carrier S` with `IsRingWithoutOneHomomorphism`.
+
+| Agda | Mathematical content |
+|---|---|
+| `map-mul : ∀ {n} (a b : P.Poly n) → V.map φ (P.mul a b) T.≈ᵖ T.mul (V.map φ a) (V.map φ b)` | $\varphi$ applied to coefficients is a homomorphism $R[X]/(X^n+1)\to S[X]/(X^n+1)$ for products. |
+| `project-product : ∀ {n} (a b : P.Poly n) x → x T.^ n ≈ - 1# → project (P.mul a b) x ≈ project a x * project b x` | $a\mapsto(\varphi a)(z)$ is multiplicative when $z^n=-1$. |
+
+## Chinese remainder theorem
+
+[CRT.agda](src/Polynomial/CRT.agda), over any commutative ring with a coefficient normal form.
+
+| Agda | Mathematical content |
+|---|---|
+| `Factor.At.product : ∀ a b → residue (P.mul a b) T.≈ residue a T.* residue b` | A residue map equal to `project` at a root of $X^n+1$ is multiplicative. |
+| `Decode.correct : ∀ a b → multiply a b N.≈ᵖ row (P.mul a b)` | Interpolating products of residues recovers any coefficient row of the product that the residues observe at the nodes. |
+| `Split.reconstruct : ∀ p → N.interpolate nodes units (values p) N.≈ᵖ p` | Values at $n$ roots of $X^n+1$ with invertible differences determine $p$. |
+| `Split.realize : ∀ y i → values (N.interpolate nodes units y) i ≈ y i` | Every table of values is attained. |
+| `Split.correct : ∀ a b → multiply a b N.≈ᵖ P.mul a b` | Pointwise multiplication followed by interpolation computes `mul`. |
+
+Together, `reconstruct`, `realize` and `product` give the isomorphism $R[X]/(X^n+1)\cong R^n$ of the [Chinese remainder theorem](https://en.wikipedia.org/wiki/Chinese_remainder_theorem). Mathlib states the general theorem for pairwise coprime ideals as `Ideal.quotientInfRingEquivPiQuotient`.
+
+[Examples.agda](src/Polynomial/Examples.agda) computes $(1+X^3)(1+2X)=-1+2X+X^3$ in $\mathbb{Z}[X]/(X^4+1)$ by `refl`.
+
 ## Provenance
 
 | Module | Source | Change |
@@ -53,6 +92,10 @@ Mathlib's [Lagrange.lean] constructs the Lagrange form over a field (`Lagrange.i
 | `Polynomial.Vector` | Quest 30 `Shared/VectorPolynomial.agda` (`eval`, `eval-cong`) and `Shared/Negacyclic.agda` (`_≈ᵖ_`) | Generalized from commutative rings at level zero to semirings at any level; `eval` written as a fold. |
 | `Polynomial.Division` | The `division` lemma of Quest 30 `PolynomialCRT/Newton.agda` | Quest 30 converted vectors to the dense `Poly` type of `DensePolynomial.agda` to reuse `DensePolynomialLaws.division`. The same two ring identities (`division-base`, `division-step`) are now proved on vectors, which removes the conversions `dense`, `dense-eval` and `quotient-eval`. |
 | `Polynomial.Newton` | Quest 30 `PolynomialCRT/Newton.agda` | Same definitions and theorem statements, generalized to any universe levels. |
+| `Polynomial.Convolution` | Quest 26 `Shared/AsymmetricConvolution.agda`, `Shared/PrefixEvaluation.agda`, `Shared/ConvolutionEvaluation.agda` | Sums over `Fin` are the standard library's `sum`, so `sum-fin-suc`, `sum-map` and `convolution-suc` hold by definition; `at` reads a vector instead of `toList`. |
+| `Polynomial.Negacyclic` | Quest 26 `Shared/Negacyclic.agda`, `Shared/ConvolutionSplit.agda`, `Shared/NegacyclicProductEvaluation.agda`, and `reduce`, `eval-negacyclic` from `Shared/VectorPolynomial.agda` | Local `lookup-tabulate`, `lookup-zip` and `sum-zero` replaced by `Data.Vec.Properties` and `Algebra.Properties.Monoid.Sum`. |
+| `Polynomial.Projection` | Quest 23 `PolynomialCRT/Projection.agda` and `Shared/MappedConvolutionEvaluation.agda` | `project-product` reuses `negacyclic-mul-eval` in the target ring, so the mapped low/high evaluation lemmas are not needed. |
+| `Polynomial.CRT` | Quest 23 `PolynomialCRT/Reconstruction.agda` and `PolynomialCRT/Scalar.agda` | The identity homomorphism is the standard library's `Algebra.Morphism.Construct.Identity`. |
 
 The Agda standard library has no coefficient-polynomial library. Its Horner normal forms in `Tactic.RingSolver.Core.Polynomial` are internal to the ring solver.
 

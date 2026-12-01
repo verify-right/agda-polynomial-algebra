@@ -11,3 +11,9 @@
 **Universe levels.** All modules take rings at arbitrary levels. `Units` therefore lives in `Set (c ⊔ ℓ)`, and its empty case is the polymorphic unit: clients at level zero write `lift tt` (or `tt` from `Data.Unit.Polymorphic.Base`) where the Quest 30 sources wrote `tt`.
 
 **Cubical compatibility.** Modules are checked with `--cubical-compatible`, the standard library's setting, so that they can be imported from both `--without-K` and cubical-compatible developments. As in the standard library, the warning about indexed matches that do not compute on transports is disabled in the library file.
+
+**Coefficient normal forms.** `Negacyclic`, `Projection` and `CRT` take `nf` with `nf-correct : ∀ x → nf x ≈ x`. Computation over ℕ representatives of `ℤ/q` then stays reduced, which keeps closed examples with large moduli checkable by `refl`. The identity is the specification instance. The archived sources passed the same parameter to `VectorPolynomial`; evaluation does not need it, so `Polynomial.Vector` omits it.
+
+**Product only modulo X^n + 1.** `mul` is the product of `R[X]/(X^n+1)`, the ring used by the ported FHE and ML-KEM developments. The ordinary product is exposed only as the coefficient family `convolution`; a product of polynomial rings with variable length is not yet defined. Open: whether `R[X]/(X^n−c)` for general `c` should replace the special case `c = −1`.
+
+**Sums over Fin.** Convolution sums are the standard library's `Algebra.Definitions.RawMonoid.sum`, the same as agda-finite-fourier's `Algebra.FiniteSums`.
