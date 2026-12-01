@@ -58,7 +58,17 @@ Mathlib's [Lagrange.lean] constructs the Lagrange form over a field (`Lagrange.i
 | `convolution-eval : ∀ {m n} (as : Vec Carrier m) (bs : Vec Carrier n) x → prefix (n +ℕ m) (convolution as bs) x ≈ eval as x * eval bs x` | Evaluation is multiplicative. |
 | `mul : ∀ {n} → Poly n → Poly n → Poly n` | Multiplication in $R[X]/(X^n+1)$: coefficient $i$ is $c_i-c_{i+n}$. |
 | `negacyclic-mul-eval : ∀ {n} (a b : Poly n) x → x ^ n ≈ - 1# → eval (mul a b) x ≈ eval a x * eval b x` | Evaluation at a root of $X^n+1$ is multiplicative. |
+| `full-convolution-eval : ∀ {n} (a b : Poly n) x → eval (low a b ++ high a b) x ≈ eval a x * eval b x` | The two halves of the ordinary product, joined, evaluate to the product. |
 | `add-assoc`, `add-comm`, `add-identity`, `add-inverse`, `scale-add`, `scale-assoc`, `scale-one` | Coefficientwise module laws. |
+
+[NegacyclicLaws.agda](src/Polynomial/NegacyclicLaws.agda):
+
+| Agda | Mathematical content |
+|---|---|
+| `mul-add-left`, `mul-add-right` | $(a+b)c = ac+bc$ and $a(b+c) = ab+ac$ in $R[X]/(X^n+1)$. |
+| `mul-scale-right : ∀ {n} s (a b : Poly n) → mul a (scale s b) ≈ᵖ scale s (mul a b)` | Multiplication commutes with scalars. |
+| `mul-cong`, `mul-normalize` | Multiplication respects coefficientwise equality, so normalizing the factors first does not change the product. |
+| `convolution-add-left`, `convolution-add-right`, `convolution-scale-right`, `convolution-cong` | The same laws for the ordinary product. |
 
 ## Change of coefficients
 
@@ -68,6 +78,7 @@ Mathlib's [Lagrange.lean] constructs the Lagrange form over a field (`Lagrange.i
 |---|---|
 | `map-mul : ∀ {n} (a b : P.Poly n) → V.map φ (P.mul a b) T.≈ᵖ T.mul (V.map φ a) (V.map φ b)` | $\varphi$ applied to coefficients is a homomorphism $R[X]/(X^n+1)\to S[X]/(X^n+1)$ for products. |
 | `project-product : ∀ {n} (a b : P.Poly n) x → x T.^ n ≈ - 1# → project (P.mul a b) x ≈ project a x * project b x` | $a\mapsto(\varphi a)(z)$ is multiplicative when $z^n=-1$. |
+| `low-map`, `high-map`, `split-map-eval` | The halves of the ordinary product commute with $\varphi$; evaluating the mapped halves gives the product of the mapped factors at any $x$, root or not. |
 
 ## Chinese remainder theorem
 
@@ -94,7 +105,8 @@ Together, `reconstruct`, `realize` and `product` give the isomorphism $R[X]/(X^n
 | `Polynomial.Newton` | Quest 30 `PolynomialCRT/Newton.agda` | Same definitions and theorem statements, generalized to any universe levels. |
 | `Polynomial.Convolution` | Quest 26 `Shared/AsymmetricConvolution.agda`, `Shared/PrefixEvaluation.agda`, `Shared/ConvolutionEvaluation.agda` | Sums over `Fin` are the standard library's `sum`, so `sum-fin-suc`, `sum-map` and `convolution-suc` hold by definition; `at` reads a vector instead of `toList`. |
 | `Polynomial.Negacyclic` | Quest 26 `Shared/Negacyclic.agda`, `Shared/ConvolutionSplit.agda`, `Shared/NegacyclicProductEvaluation.agda`, and `reduce`, `eval-negacyclic` from `Shared/VectorPolynomial.agda` | Local `lookup-tabulate`, `lookup-zip` and `sum-zero` replaced by `Data.Vec.Properties` and `Algebra.Properties.Monoid.Sum`. |
-| `Polynomial.Projection` | Quest 23 `PolynomialCRT/Projection.agda` and `Shared/MappedConvolutionEvaluation.agda` | `project-product` reuses `negacyclic-mul-eval` in the target ring, so the mapped low/high evaluation lemmas are not needed. |
+| `Polynomial.Projection` | Quest 23 `PolynomialCRT/Projection.agda` and `Shared/MappedConvolutionEvaluation.agda` | `project-product` reuses `negacyclic-mul-eval` in the target ring. `split-map-eval`, used for the quadratic slots of ML-KEM, is derived from `convolution-map` and `full-convolution-eval`. |
+| `Polynomial.NegacyclicLaws` | `Shared/NegacyclicBilinear.agda` of the ML-KEM development | Restated for `Fin`-indexed sums with the standard library's `sum-cong-≋`, `∑-distrib-+` and `*-distribˡ-sum`; `mul-scale-right` added for Ajtai commitments. |
 | `Polynomial.CRT` | Quest 23 `PolynomialCRT/Reconstruction.agda` and `PolynomialCRT/Scalar.agda` | The identity homomorphism is the standard library's `Algebra.Morphism.Construct.Identity`. |
 
 The Agda standard library has no coefficient-polynomial library. Its Horner normal forms in `Tactic.RingSolver.Core.Polynomial` are internal to the ring solver.
