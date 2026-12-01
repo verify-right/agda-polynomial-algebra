@@ -125,17 +125,17 @@ mul-is-reduction a b i = trans (mul-coefficient a b i)
   (sym (trans (trans (≡⇒≈ (lookup-zipWith _ i (low a b) (high a b))) (nf-correct _))
     (+-cong (≡⇒≈ (lookup∘tabulate _ i)) (-‿cong (≡⇒≈ (lookup∘tabulate _ i))))))
 
-private
-  full-convolution-eval : ∀ {n} (a b : Poly n) x →
-    eval (low a b ++ high a b) x ≈ eval a x * eval b x
-  full-convolution-eval {n} a b x =
-    trans (eval-append (low a b) (high a b) x)
-    (trans (+-cong (prefix-tabulate n (convolution a b) x)
-      (*-cong refl (prefix-tabulate n (λ k → convolution a b (k +ℕ n)) x)))
-    (trans (+-cong refl (*-cong refl
-      (prefix-cong n (λ k → convolution a b (k +ℕ n)) (λ k → convolution a b (n +ℕ k))
-        (λ k → ≡⇒≈ (E.cong (convolution a b) (NP.+-comm k n))) x)))
-    (trans (sym (prefix-split n n (convolution a b) x)) (convolution-eval a b x))))
+-- The low and high halves together are the ordinary product.
+full-convolution-eval : ∀ {n} (a b : Poly n) x →
+  eval (low a b ++ high a b) x ≈ eval a x * eval b x
+full-convolution-eval {n} a b x =
+  trans (eval-append (low a b) (high a b) x)
+  (trans (+-cong (prefix-tabulate n (convolution a b) x)
+    (*-cong refl (prefix-tabulate n (λ k → convolution a b (k +ℕ n)) x)))
+  (trans (+-cong refl (*-cong refl
+    (prefix-cong n (λ k → convolution a b (k +ℕ n)) (λ k → convolution a b (n +ℕ k))
+      (λ k → ≡⇒≈ (E.cong (convolution a b) (NP.+-comm k n))) x)))
+  (trans (sym (prefix-split n n (convolution a b) x)) (convolution-eval a b x))))
 
 -- Evaluation at a root of X^n + 1 is multiplicative on R[X]/(X^n + 1).
 negacyclic-mul-eval : ∀ {n} (a b : Poly n) x → x ^ n ≈ - 1# →
