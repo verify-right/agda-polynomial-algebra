@@ -1,5 +1,5 @@
 {-# OPTIONS --safe --cubical-compatible #-}
--- Negacyclic multiplication is a congruence and distributes over addition.
+-- Negacyclic multiplication is a congruence and R-bilinear.
 open import Algebra.Bundles using (CommutativeRing)
 module Polynomial.NegacyclicLaws {c ℓ} (R : CommutativeRing c ℓ)
   (nf : CommutativeRing.Carrier R → CommutativeRing.Carrier R)
@@ -14,6 +14,9 @@ open import Data.Vec.Base using (Vec; []; _∷_; lookup)
 import Algebra.Properties.CommutativeSemigroup +-commutativeSemigroup as Add
 import Algebra.Properties.AbelianGroup +-abelianGroup as Group
 import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid as Sum
+import Algebra.Properties.Semiring.Sum semiring as SemiringSum
+import Algebra.Properties.CommutativeSemigroup *-commutativeSemigroup as Mul
+import Algebra.Properties.Ring ring as RingP
 open import Polynomial.Negacyclic R nf nf-correct
 
 private
@@ -45,6 +48,17 @@ private
   ... | false = refl
   ... | true = *-cong (ha i) (at-cong b b′ hb (k ∸ toℕ i))
 
+  at-scale : ∀ {n} s (b : Poly n) k → at (scale s b) k ≈ s * at b k
+  at-scale s [] k = sym (zeroʳ s)
+  at-scale s (x ∷ b) zero = nf-correct (s * x)
+  at-scale s (x ∷ b) (suc k) = at-scale s b k
+
+  term-scale-right : ∀ {n} s (a b : Poly n) k (i : Fin n) →
+    term a (scale s b) k i ≈ s * term a b k i
+  term-scale-right {n} s a b k i with (toℕ i <ᵇ suc k) ∧ (k ∸ toℕ i <ᵇ n)
+  ... | false = sym (zeroʳ s)
+  ... | true = trans (*-cong refl (at-scale s b (k ∸ toℕ i))) (Mul.x∙yz≈y∙xz (lookup a i) s _)
+
   -- (x + y) − (z + w) = (x − z) + (y − w)
   regroup : ∀ x y z w → (x + y) - (z + w) ≈ (x - z) + (y - w)
   regroup x y z w = trans (+-cong refl (sym (Group.⁻¹-∙-comm z w))) (Add.interchange x y (- z) (- w))
@@ -62,6 +76,11 @@ convolution-add-right a b c k =
 convolution-cong : ∀ {n} (a a′ b b′ : Poly n) k → a ≈ᵖ a′ → b ≈ᵖ b′ →
   convolution a b k ≈ convolution a′ b′ k
 convolution-cong a a′ b b′ k ha hb = Sum.sum-cong-≋ (λ i → term-cong a a′ b b′ k i ha hb)
+
+convolution-scale-right : ∀ {n} s (a b : Poly n) k →
+  convolution a (scale s b) k ≈ s * convolution a b k
+convolution-scale-right s a b k =
+  trans (Sum.sum-cong-≋ (term-scale-right s a b k)) (sym (SemiringSum.*-distribˡ-sum s (term a b k)))
 
 mul-add-left : ∀ {n} (a b c : Poly n) → mul (add a b) c ≈ᵖ add (mul a c) (mul b c)
 mul-add-left {n} a b c i = trans (mul-coefficient (add a b) c i)
@@ -85,3 +104,10 @@ mul-cong a a′ b b′ ha hb i = trans (mul-coefficient a b i)
 -- Normalizing the factors first does not change the product.
 mul-normalize : ∀ {n} (a b : Poly n) → mul (normalize a) (normalize b) ≈ᵖ mul a b
 mul-normalize a b = mul-cong (normalize a) a (normalize b) b (normalize-at a) (normalize-at b)
+
+mul-scale-right : ∀ {n} s (a b : Poly n) → mul a (scale s b) ≈ᵖ scale s (mul a b)
+mul-scale-right s a b i = trans (mul-coefficient a (scale s b) i)
+  (trans (+-cong (convolution-scale-right s a b _) (-‿cong (convolution-scale-right s a b _)))
+  (trans (+-cong refl (RingP.-‿distribʳ-* s _))
+  (trans (sym (distribˡ s _ _))
+  (trans (*-cong refl (sym (mul-coefficient a b i))) (sym (scale-at s (mul a b) i))))))
