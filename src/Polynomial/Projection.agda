@@ -20,7 +20,7 @@ open import Data.Nat.Base using (ℕ; zero; suc; _∸_; _<ᵇ_) renaming (_+_ to
 open import Data.Bool.Base using (true; false; _∧_)
 open import Data.Fin.Base as F using (Fin; toℕ)
 open import Data.Vec.Base as V using (Vec; []; _∷_; lookup)
-open import Data.Vec.Properties using (lookup-map)
+open import Data.Vec.Properties using (lookup-map; lookup∘tabulate)
 import Relation.Binary.PropositionalEquality as E
 import Algebra.Properties.Monoid.Sum +-monoid as Sum
 import Polynomial.Negacyclic R nf nf-correct as P
@@ -73,3 +73,23 @@ project-product : ∀ {n} (a b : P.Poly n) x → x T.^ n ≈ - 1# →
 project-product a b x root = trans
   (T.eval-cong (V.map φ (P.mul a b)) (T.mul (V.map φ a) (V.map φ b)) (map-mul a b) x)
   (T.negacyclic-mul-eval (V.map φ a) (V.map φ b) x root)
+
+-- The halves of the ordinary product commute with change of coefficients.
+low-map : ∀ {n} (a b : P.Poly n) → V.map φ (P.low a b) T.≈ᵖ T.low (V.map φ a) (V.map φ b)
+low-map a b i = trans (≡⇒≈ (lookup-map i φ (P.low a b)))
+  (trans (⟦⟧-cong (B.reflexive (lookup∘tabulate _ i)))
+  (trans (convolution-map a b (toℕ i)) (sym (≡⇒≈ (lookup∘tabulate _ i)))))
+
+high-map : ∀ {n} (a b : P.Poly n) → V.map φ (P.high a b) T.≈ᵖ T.high (V.map φ a) (V.map φ b)
+high-map {n} a b i = trans (≡⇒≈ (lookup-map i φ (P.high a b)))
+  (trans (⟦⟧-cong (B.reflexive (lookup∘tabulate _ i)))
+  (trans (convolution-map a b (toℕ i +ℕ n)) (sym (≡⇒≈ (lookup∘tabulate _ i)))))
+
+-- Evaluating both mapped halves at x gives the product of the mapped factors.
+split-map-eval : ∀ {n} (a b : P.Poly n) x →
+  T.eval (V.map φ (P.low a b) V.++ V.map φ (P.high a b)) x ≈ T.eval (V.map φ a) x * T.eval (V.map φ b) x
+split-map-eval a b x = trans (T.eval-append (V.map φ (P.low a b)) (V.map φ (P.high a b)) x)
+  (trans (+-cong (T.eval-cong (V.map φ (P.low a b)) (T.low (V.map φ a) (V.map φ b)) (low-map a b) x)
+    (*-cong refl (T.eval-cong (V.map φ (P.high a b)) (T.high (V.map φ a) (V.map φ b)) (high-map a b) x)))
+  (trans (sym (T.eval-append (T.low (V.map φ a) (V.map φ b)) (T.high (V.map φ a) (V.map φ b)) x))
+    (T.full-convolution-eval (V.map φ a) (V.map φ b) x)))
