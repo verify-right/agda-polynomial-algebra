@@ -27,3 +27,9 @@
 27. Separate syntax from semantics. Support multiple interpretations of the same mathematical structure and prove their correspondence.
 28. Prefer orthogonal primitives. Each primitive should contribute expressive power not already available through composition.
 29. Preserve abstraction boundaries. Prove results against interfaces and laws, independently of representations.
+30. Cite original mathematical sources and corresponding formalized theorems using stable links and exact names, rather than temporary development artifacts or internal research identifiers.
+31. Review documentation independently of the development. If a sentence can be deleted without losing mathematical or practical information, delete it. If a simpler expression preserves its exact meaning, use it.
+32. Use precise mathematical and technical terminology, but express ideas in plain, direct English. Prefer familiar words, active verbs and short sentences. Avoid inflated language, unnecessary abstractions and vague claims.
+33. Every sentence must contribute a mathematical fact, explanation, assumption, design rationale, reference or practical instruction. Delete sentences that add no information.
+34. Before committing, review all new and modified prose against these rules. Remove development commentary, redundancy and unnecessary complexity.
+
