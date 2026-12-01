@@ -45,3 +45,14 @@ samples = refl , refl , refl
 -- Newton interpolation computes the coefficients of p.
 coefficients : interpolate nodes units values ≡ p
 coefficients = refl
+
+-- Negacyclic multiplication over the integers: in ℤ[X]/(X⁴ + 1),
+-- (1 + X³)(1 + 2X) = 1 + 2X + X³ + 2X⁴ = -1 + 2X + X³.
+module NegacyclicExample where
+  open import Data.Integer.Base using (ℤ; -[1+_])
+  open import Data.Integer.Properties as ℤ using ()
+  import Polynomial.Negacyclic ℤ.+-*-commutativeRing (λ x → x) (λ x → refl) as Z
+
+  product : Z.mul (+ 1 ∷ + 0 ∷ + 0 ∷ + 1 ∷ []) (+ 1 ∷ + 2 ∷ + 0 ∷ + 0 ∷ [])
+          ≡ -[1+ 0 ] ∷ + 2 ∷ + 0 ∷ + 1 ∷ []
+  product = refl
