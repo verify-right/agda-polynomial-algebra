@@ -13,6 +13,7 @@ open import Data.Fin.Base as F using (Fin)
 open import Data.Unit.Polymorphic.Base using (⊤)
 open import Data.Product.Base using (_×_; Σ; _,_; proj₁; proj₂)
 import Algebra.Properties.CommutativeSemigroup +-commutativeSemigroup as Add
+import Algebra.Properties.Monoid *-monoid as Multiplicative
 open import Polynomial.Division R public
 
 -- For each node, an inverse of its difference to every later node.
@@ -37,8 +38,7 @@ private
   constant a x = trans (+-cong refl (zeroʳ x)) (+-identityʳ a)
 
   unit-action : ∀ d u t → d * u ≈ 1# → d * (u * t) ≈ t
-  unit-action d u t h = trans (sym (*-assoc d u t))
-    (trans (*-cong h refl) (*-identityˡ t))
+  unit-action d u t h = Multiplicative.cancelˡ h t
 
 -- Coefficients of y + (X - r) q, with no degree cast or trimming.
 join : ∀ {n} → Carrier → Carrier → Vec Carrier n → Vec Carrier (suc n)
