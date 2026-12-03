@@ -80,6 +80,28 @@ Mathlib's [Lagrange.lean] constructs the Lagrange form over a field (`Lagrange.i
 | `project-product : ∀ {n} (a b : P.Poly n) x → x T.^ n ≈ - 1# → project (P.mul a b) x ≈ project a x * project b x` | $a\mapsto(\varphi a)(z)$ is multiplicative when $z^n=-1$. |
 | `low-map`, `high-map`, `split-map-eval` | The halves of the ordinary product commute with $\varphi$; evaluating the mapped halves gives the product of the mapped factors at any $x$, root or not. |
 
+## Intertwining
+
+[Intertwining.agda](src/Polynomial/Intertwining.agda), for semirings $R$, $S$ and an $(R,S)$-bisemimodule $M$ (the standard library's `Algebra.Module.Bundles.Bisemimodule`). The rings need not be commutative. The typical instance is $R=\operatorname{End}(E)$, $S=\operatorname{End}(F)$, $M=\operatorname{Hom}(F,E)$; the regular bimodule `Algebra.Module.Construct.TensorUnit.bisemimodule` gives commutation in one ring.
+
+| Agda | Mathematical content |
+|---|---|
+| `Intertwines a w b` | $a\cdot w\approx w\cdot b$. |
+| `zero-intertwines`, `one-intertwines`, `+-intertwines`, `*-intertwines` | The pairs $(a,b)$ intertwined by $w$ form a subsemiring of $R\times S$. |
+| `eval-intertwines : ∀ {n} (as : Vec R.Carrier n) (bs : Vec S.Carrier n) {a w b} → Coefficients as w bs → Intertwines a w b → Intertwines (A.eval as a) w (B.eval bs b)` | If $a_i w = w b_i$ for all coefficients and $aw=wb$, then $p(a)\,w = w\,q(b)$. |
+| `pow-intertwines` | $aw=wb$ implies $a^k w = w b^k$. |
+
+[Perturbation.agda](src/Polynomial/Perturbation.agda), for rings $R$, $S$ and an $(R,S)$-bimodule. For fixed $w$, the defect is $\delta(a,b)=a w-w b$.
+
+| Agda | Mathematical content |
+|---|---|
+| `defect-+`, `defect-zero`, `defect-one` | $\delta$ is additive and vanishes at $(0,0)$ and $(1,1)$. |
+| `defect-* : ∀ a a′ b b′ → δ (a R.* a′) (b S.* b′) ≈ᴹ a *ₗ δ a′ b′ +ᴹ δ a b *ᵣ b′` | Leibniz rule $\delta(aa',bb')=a\,\delta(a',b')+\delta(a,b)\,b'$. |
+| `pow-defect : ∀ a b k → δ (a A.^ k) (b B.^ k) ≈ᴹ sum (λ (j : Fin k) → (a A.^ toℕ j) *ₗ (δ a b *ᵣ (b B.^ (k ∸ suc (toℕ j)))))` | $a^k w-w b^k=\sum_{j<k} a^j(aw-wb)\,b^{k-1-j}$. |
+| `eval-defect` | Horner recursion: for $p=x+a\,p'$ and $q=y+b\,q'$, $\delta(p(a),q(b))=\delta(x,y)+a\,\delta(p'(a),q'(b))+\delta(a,b)\,q'(b)$. |
+
+`eval-defect` is the algebraic step of the estimate $\lVert p(A)W-Wp(B)\rVert\le(\sum_k k\lvert p_k\rvert)\lVert AW-WB\rVert$ for contractions, Lean's [`norm_aeval_intertwine`][Blocks.lean] (with [`norm_pow_intertwine`][Blocks.lean] for powers) in Anthropic's formalization of [A counterexample to the invariant subspace problem on ℓ²][isp]. The Lean proofs state only the norm bounds; the identities here are the constructive algebraic counterpart, with no norm and no commutativity.
+
 ## Chinese remainder theorem
 
 [CRT.agda](src/Polynomial/CRT.agda), over any commutative ring with a coefficient normal form.
@@ -108,6 +130,7 @@ Together, `reconstruct`, `realize` and `product` give the isomorphism $R[X]/(X^n
 | `Polynomial.Projection` | Quest 23 `PolynomialCRT/Projection.agda` and `Shared/MappedConvolutionEvaluation.agda` | `project-product` reuses `negacyclic-mul-eval` in the target ring. `split-map-eval`, used for the quadratic slots of ML-KEM, is derived from `convolution-map` and `full-convolution-eval`. |
 | `Polynomial.NegacyclicLaws` | `Shared/NegacyclicBilinear.agda` of the ML-KEM development | Restated for `Fin`-indexed sums with the standard library's `sum-cong-≋`, `∑-distrib-+` and `*-distribˡ-sum`; `mul-scale-right` added for Ajtai commitments. |
 | `Polynomial.CRT` | Quest 23 `PolynomialCRT/Reconstruction.agda` and `PolynomialCRT/Scalar.agda` | The identity homomorphism is the standard library's `Algebra.Morphism.Construct.Identity`. |
+| `Polynomial.Intertwining`, `Polynomial.Perturbation` | Algebra behind `norm_pow_intertwine` and `norm_aeval_intertwine` in [Blocks.lean] | Constructive statements of the identities behind the Lean bounds, over bimodules; no Lean code is translated. |
 
 The Agda standard library has no coefficient-polynomial library. Its Horner normal forms in `Tactic.RingSolver.Core.Polynomial` are internal to the ring solver.
 
@@ -115,3 +138,5 @@ The Agda standard library has no coefficient-polynomial library. Its Horner norm
 
 [Lagrange.lean]: https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/LinearAlgebra/Lagrange.lean
 [Div.lean]: https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/Algebra/Polynomial/Div.lean
+[Blocks.lean]: https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/isp-hilbert-spaces/Minimal/Blocks.lean
+[isp]: https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/isp-hilbert-spaces/paper.pdf
