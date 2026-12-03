@@ -1,12 +1,13 @@
 {-# OPTIONS --safe --cubical-compatible #-}
 -- Executable examples over the integers: products in R[X]/(X^3 - t),
 -- multiplication by X, nilpotency in R[X]/(X^3), preimages under X^k,
--- and the telescoping identity for a^k w - w b^k. Each is checked by refl.
+-- the telescoping identity for a^k w - w b^k, and the hypothesis of
+-- homogenise for one choice of roots. Each is checked by refl.
 module Polynomial.OperatorExamples where
 
 open import Data.Integer.Base using (ℤ; +_; -[1+_]; _*_)
 open import Data.Integer.Properties using (+-*-commutativeRing; +-*-ring)
-open import Data.Vec.Base using (Vec; []; _∷_)
+open import Data.Vec.Base using (Vec; []; _∷_; tail)
 open import Data.Product.Base using (proj₁; _,_)
 open import Data.Unit.Polymorphic.Base using (tt)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
@@ -16,6 +17,8 @@ import Polynomial.Twisted
 import Polynomial.Shift
 import Polynomial.Truncated
 import Polynomial.Perturbation
+import Polynomial.Homogeneous
+open import Data.Nat.Base using (ℕ)
 
 module Tw = Polynomial.Twisted +-*-commutativeRing (λ x → x) (λ x → refl)
 module Sh = Polynomial.Shift (CommutativeRing.commutativeSemiring +-*-commutativeRing) (λ x → x) (λ x → refl)
@@ -63,3 +66,21 @@ telescope = refl
 
 telescope-sum : P.δ (+ 2) (+ 27) (+ 125) ≡ _
 telescope-sum = P.pow-defect (+ 2) (+ 3) (+ 5) 3
+
+-- w = (1, -1): (1 + z)(1 - z) = 1 - z², which is 1 modulo z². Hence
+-- (y - x)(y + x) = y² whenever x² = 0 and xy = yx.
+module Ho = Polynomial.Homogeneous +-*-commutativeRing
+
+w : ℕ → ℤ
+w 0 = + 1
+w _ = -[1+ 0 ]
+
+roots : Ho.roots w 2 ≡ + 1 ∷ + 0 ∷ -[1+ 0 ] ∷ []
+roots = refl
+
+low : Tr.Low 1 (tail (Ho.roots w 2))
+low = refl , tt
+
+-- The flag product for these roots, applied to any x with x² = 0.
+square : ∀ x y → x Tw.^ 2 ≡ + 0 → Ho.flag y x w 2 ≡ y Tw.^ 2
+square x y nil = Ho.Truncate.homogenise x 2 nil y w 2 low

@@ -130,6 +130,18 @@ Together, for $k+m=n$: $\operatorname{range}T^k=\ker T^{m}$, the fact "ran $t^k$
 
 `eval-defect` is the algebraic step of the estimate $\lVert p(A)W-Wp(B)\rVert\le(\sum_k k\lvert p_k\rvert)\lVert AW-WB\rVert$ for contractions, Lean's [`norm_aeval_intertwine`][Blocks.lean] (with [`norm_pow_intertwine`][Blocks.lean] for powers) in Anthropic's formalization of [A counterexample to the invariant subspace problem on ℓ²][isp]. The Lean proofs state only the norm bounds; the identities here are the constructive algebraic counterpart, with no norm and no commutativity.
 
+## Homogenization
+
+[Homogeneous.agda](src/Polynomial/Homogeneous.agda), over a commutative ring. For $p$ of degree at most $k$, `H p y x` $=\sum_j p_j x^j y^{k-j}$ in Horner form.
+
+| Agda | Mathematical content |
+|---|---|
+| `times-H : ∀ {k} c (p : Vec Carrier (suc k)) y x → H (times c p) y x ≈ (y + c * x) * H p y x` | Homogenizing $p\,(1+cz)$ multiplies by $y+cx$. |
+| `flag-H` | $(y+w_{k-1}x)\cdots(y+w_0x)$ is the homogenization of $\prod_{i<k}(1+w_iz)$ (`roots w k`). |
+| `Truncate.homogenise : ∀ y w k → Low (d ∸ 1) (tail (roots w k)) → flag y x w k ≈ y ^ k` | If $x^d=0$ and $\prod_{i<k}(1+w_iz)\equiv1\pmod{z^d}$, then $\prod_i(y+w_ix)=y^k$. |
+
+This is Lean's [`homogenise`][Lemma2Setup.lean] with $w_i=-u_i$, used there for `yOp_pow_eq_zero`. Lean states it for commuting elements of a ℂ-algebra; the Agda statement needs a commutative ring, so it is a specialization. The hypothesis on the roots is a finite list of coefficients that can be computed. [OperatorExamples.agda](src/Polynomial/OperatorExamples.agda) computes $(1+z)(1-z)=1-z^2$ by `refl` and derives $(y-x)(y+x)=y^2$ for every integer $x$ with $x^2=0$.
+
 ## Chinese remainder theorem
 
 [CRT.agda](src/Polynomial/CRT.agda), over any commutative ring with a coefficient normal form.
@@ -160,6 +172,7 @@ Together, `reconstruct`, `realize` and `product` give the isomorphism $R[X]/(X^n
 | `Polynomial.CRT` | Quest 23 `PolynomialCRT/Reconstruction.agda` and `PolynomialCRT/Scalar.agda` | The identity homomorphism is the standard library's `Algebra.Morphism.Construct.Identity`. |
 | `Polynomial.Shift`, `Polynomial.Truncated` | §2 of [the paper][isp] (blocks) and `IsBlock` in [Blocks.lean] | Constructive statements over semirings; the Lean development states blocks over ℂ and proves only `IsBlock.reach`, `IsBlock.finrank_eq` and `IsBlock.pow_eq_zero`. |
 | `Polynomial.Intertwining`, `Polynomial.Perturbation` | Algebra behind `norm_pow_intertwine` and `norm_aeval_intertwine` in [Blocks.lean] | Constructive statements of the identities behind the Lean bounds, over bimodules; no Lean code is translated. |
+| `Polynomial.Homogeneous` | `homog`, `flagProd`, `homogenise` in [Lemma2Setup.lean] | Port of the statement, specialized from commuting elements of a ℂ-algebra to a commutative ring. Lean's degree bookkeeping is replaced by length-indexed vectors. |
 
 The Agda standard library has no coefficient-polynomial library. Its Horner normal forms in `Tactic.RingSolver.Core.Polynomial` are internal to the ring solver.
 
@@ -169,3 +182,4 @@ The Agda standard library has no coefficient-polynomial library. Its Horner norm
 [Div.lean]: https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/Algebra/Polynomial/Div.lean
 [Blocks.lean]: https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/isp-hilbert-spaces/Minimal/Blocks.lean
 [isp]: https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/isp-hilbert-spaces/paper.pdf
+[Lemma2Setup.lean]: https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/isp-hilbert-spaces/Minimal/Lemma2Setup.lean#L117
