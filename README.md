@@ -82,6 +82,32 @@ Mathlib's [Lagrange.lean] constructs the Lagrange form over a field (`Lagrange.i
 | `project-product : ∀ {n} (a b : P.Poly n) x → x T.^ n ≈ - 1# → project (P.mul a b) x ≈ project a x * project b x` | $a\mapsto(\varphi a)(z)$ is multiplicative when $z^n=-1$. |
 | `low-map`, `high-map`, `split-map-eval` | The halves of the ordinary product commute with $\varphi$; evaluating the mapped halves gives the product of the mapped factors at any $x$, root or not. |
 
+## Multiplication by X and cyclic vectors
+
+[Shift.agda](src/Polynomial/Shift.agda), over a commutative semiring with a coefficient normal form; [Push.agda](src/Polynomial/Push.agda) holds the underlying vector operations.
+
+| Agda | Mathematical content |
+|---|---|
+| `shift : ∀ {n} → Carrier → Vec Carrier n → Vec Carrier n` | Multiplication by $X$ in $R[X]/(X^n-t)$: $(a_0,\dots,a_{n-1})\mapsto(t\,a_{n-1},a_0,\dots,a_{n-2})$. |
+| `Represent.φ` | For an endomorphism $T$ of a left semimodule $M$ (the standard library's `IsLeftSemimoduleHomomorphism`) and $e\in M$: $\varphi(a)=\sum_i a_i T^i e$, computed in Horner form $a_0e+T(a_1e+T(\cdots))$. |
+| `Represent.represent : ∀ {n} t (a : Vec Carrier n) → T^[ n ] e ≈ᴹ t *ₗ e → φ (shift t a) ≈ᴹ T (φ a)` | If $T^ne=te$, then $\varphi$ intertwines multiplication by $X$ with $T$. `represent-pow` iterates it. |
+| `Evaluation.eval-shift : ∀ {n} t (a : Vec Carrier n) → x ^ n ≈ t → eval (shift t a) x ≈ x * eval a x` | The instance $M=R$, $T=(x\,\cdot)$, $e=1$, where $\varphi$ is `eval` (`φ-eval`). |
+
+With $t=0$ and $\varphi$ bijective, $(M,T)$ is isomorphic to $(R[X]/(X^n),X)$: this is the block of Lean's [`IsBlock`][Blocks.lean], a nilpotent operator with a cyclic vector whose annihilator is $(X^n)$.
+
+[Truncated.agda](src/Polynomial/Truncated.agda), over any semiring. `T = push 0#` is multiplication by $X$ in $R[X]/(X^n)$, and `Low k a` says $a_0=\dots=a_{k-1}=0$, that is $a\in X^kR[X]/(X^n)$.
+
+| Agda | Mathematical content |
+|---|---|
+| `nilpotent : ∀ {n} (a : Vec Carrier n) → Zero (iterate T n a)` | $T^n=0$. |
+| `range-low`, `low-range` | $\operatorname{range}T^k=$ `Low k`; `low-range` computes the preimage with `pull`, which shifts towards degree 0. |
+| `low-kernel : ∀ {n} m k (a : Vec Carrier n) → n ≤ m + k → Low k a → Zero (iterate T m a)` | `Low k` $\subseteq\ker T^m$ when $n\le m+k$. |
+| `kernel-low : ∀ {n} m k (a : Vec Carrier n) → m + k ≤ n → Zero (iterate T m a) → Low k a` | $\ker T^m\subseteq$ `Low k` when $m+k\le n$. |
+
+Together, for $k+m=n$: $\operatorname{range}T^k=\ker T^{m}$, the fact "ran $t^k$ equals ker $t^{d-k}$" of §2 of [the paper][isp]. Over a field the same holds for any block through $\varphi$; the Lean development does not state it and uses its consequence [`IsBlock.reach`][Blocks.lean].
+
+[OperatorExamples.agda](src/Polynomial/OperatorExamples.agda) checks by `refl` over $\mathbb Z$: $(1+X)(1+X^2)$ modulo $X^3-1$, $X^3+1$ and $X^3$; multiplication by $X$ as a rotation and as a shift; $T^3=0$; the preimage of $5X^2$ under $X^2$; and the telescoping identity for $3^3\cdot2-2\cdot5^3=-196$.
+
 ## Intertwining
 
 [Intertwining.agda](src/Polynomial/Intertwining.agda), for semirings $R$, $S$ and an $(R,S)$-bisemimodule $M$ (the standard library's `Algebra.Module.Bundles.Bisemimodule`). The rings need not be commutative. The typical instance is $R=\operatorname{End}(E)$, $S=\operatorname{End}(F)$, $M=\operatorname{Hom}(F,E)$; the regular bimodule `Algebra.Module.Construct.TensorUnit.bisemimodule` gives commutation in one ring.
@@ -132,6 +158,7 @@ Together, `reconstruct`, `realize` and `product` give the isomorphism $R[X]/(X^n
 | `Polynomial.Projection` | Quest 23 `PolynomialCRT/Projection.agda` and `Shared/MappedConvolutionEvaluation.agda` | `project-product` reuses `negacyclic-mul-eval` in the target ring. `split-map-eval`, used for the quadratic slots of ML-KEM, is derived from `convolution-map` and `full-convolution-eval`. |
 | `Polynomial.NegacyclicLaws` | `Shared/NegacyclicBilinear.agda` of the ML-KEM development | Restated for `Fin`-indexed sums with the standard library's `sum-cong-≋`, `∑-distrib-+` and `*-distribˡ-sum`; `mul-scale-right` added for Ajtai commitments. |
 | `Polynomial.CRT` | Quest 23 `PolynomialCRT/Reconstruction.agda` and `PolynomialCRT/Scalar.agda` | The identity homomorphism is the standard library's `Algebra.Morphism.Construct.Identity`. |
+| `Polynomial.Shift`, `Polynomial.Truncated` | §2 of [the paper][isp] (blocks) and `IsBlock` in [Blocks.lean] | Constructive statements over semirings; the Lean development states blocks over ℂ and proves only `IsBlock.reach`, `IsBlock.finrank_eq` and `IsBlock.pow_eq_zero`. |
 | `Polynomial.Intertwining`, `Polynomial.Perturbation` | Algebra behind `norm_pow_intertwine` and `norm_aeval_intertwine` in [Blocks.lean] | Constructive statements of the identities behind the Lean bounds, over bimodules; no Lean code is translated. |
 
 The Agda standard library has no coefficient-polynomial library. Its Horner normal forms in `Tactic.RingSolver.Core.Polynomial` are internal to the ring solver.
