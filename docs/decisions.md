@@ -14,6 +14,6 @@
 
 **Coefficient normal forms.** `Negacyclic`, `Projection` and `CRT` take `nf` with `nf-correct : ∀ x → nf x ≈ x`. Computation over ℕ representatives of `ℤ/q` then stays reduced, which keeps closed examples with large moduli checkable by `refl`. The identity is the specification instance. The archived sources passed the same parameter to `VectorPolynomial`; evaluation does not need it, so `Polynomial.Vector` omits it.
 
-**Product only modulo X^n + 1.** `mul` is the product of `R[X]/(X^n+1)`, the ring used by the ported FHE and ML-KEM developments. The ordinary product is exposed only as the coefficient family `convolution`; a product of polynomial rings with variable length is not yet defined. Open: whether `R[X]/(X^n−c)` for general `c` should replace the special case `c = −1`.
+**Products modulo X^n − t.** `Polynomial.Twisted` multiplies in `R[X]/(X^n−t)` for any `t`; the truncated ring (`t = 0`) and the cyclic group algebra (`t = 1`) are instances. `Polynomial.Negacyclic` keeps its own `mul`, with coefficient `c_i + (−c_{i+n})`, because downstream proofs (ML-KEM, ML-DSA, the matrices of agda-math) use that shape; its evaluation theorems are derived from the twisted ones through `reduce-fold`. The ordinary product is exposed only as the coefficient family `convolution`; a product of polynomial rings with variable length is not yet defined.
 
 **Sums over Fin.** Convolution sums are the standard library's `Algebra.Definitions.RawMonoid.sum`, the same as agda-finite-fourier's `Algebra.FiniteSums`.

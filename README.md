@@ -56,9 +56,11 @@ Mathlib's [Lagrange.lean] constructs the Lagrange form over a field (`Lagrange.i
 |---|---|
 | `convolution : ∀ {m n} → Vec Carrier m → Vec Carrier n → ℕ → Carrier` | Coefficient $k$ of the ordinary product, $\sum_{i+j=k} a_i b_j$. |
 | `convolution-eval : ∀ {m n} (as : Vec Carrier m) (bs : Vec Carrier n) x → prefix (n +ℕ m) (convolution as bs) x ≈ eval as x * eval bs x` | Evaluation is multiplicative. |
+| `full-convolution-eval : ∀ {n} (a b : Vec Carrier n) x → eval (low a b ++ high a b) x ≈ eval a x * eval b x` | The low and high halves of the ordinary product, joined, evaluate to the product. |
+| `T.mul : ∀ {n} → Carrier → Vec Carrier n → Vec Carrier n → Vec Carrier n` | [Twisted.agda](src/Polynomial/Twisted.agda): multiplication in $R[X]/(X^n-t)$, coefficient $i$ is $c_i+t\,c_{i+n}$. $t=-1$ is the negacyclic ring, $t=1$ the group algebra of the cyclic group, $t=0$ the truncated ring $R[X]/(X^n)$. |
+| `T.twisted-mul-eval : ∀ {n} t (a b : Vec Carrier n) x → x ^ n ≈ t → eval (T.mul t a b) x ≈ eval a x * eval b x` | Evaluation at a root of $X^n-t$ is multiplicative; `T.eval-twisted` is the folding step. |
 | `mul : ∀ {n} → Poly n → Poly n → Poly n` | Multiplication in $R[X]/(X^n+1)$: coefficient $i$ is $c_i-c_{i+n}$. |
-| `negacyclic-mul-eval : ∀ {n} (a b : Poly n) x → x ^ n ≈ - 1# → eval (mul a b) x ≈ eval a x * eval b x` | Evaluation at a root of $X^n+1$ is multiplicative. |
-| `full-convolution-eval : ∀ {n} (a b : Poly n) x → eval (low a b ++ high a b) x ≈ eval a x * eval b x` | The two halves of the ordinary product, joined, evaluate to the product. |
+| `reduce-fold`, `eval-negacyclic`, `negacyclic-mul-eval : ∀ {n} (a b : Poly n) x → x ^ n ≈ - 1# → eval (mul a b) x ≈ eval a x * eval b x` | `reduce` is `T.fold` at $t=-1$, so the negacyclic evaluation theorems are instances of the twisted ones. |
 | `add-assoc`, `add-comm`, `add-identity`, `add-inverse`, `scale-add`, `scale-assoc`, `scale-one` | Coefficientwise module laws. |
 
 [NegacyclicLaws.agda](src/Polynomial/NegacyclicLaws.agda):

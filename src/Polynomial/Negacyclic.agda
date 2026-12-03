@@ -15,10 +15,10 @@ open import Data.Fin.Base as F using (Fin; toℕ)
 open import Data.Vec.Base as V using (Vec; []; _∷_; _++_; lookup; tabulate; zipWith; replicate)
 open import Data.Vec.Properties using (lookup∘tabulate; lookup-zipWith; lookup-replicate; lookup-map)
 import Relation.Binary.PropositionalEquality as E
-import Algebra.Properties.CommutativeSemigroup +-commutativeSemigroup as Add
 import Algebra.Properties.AbelianGroup +-abelianGroup as Group
 import Algebra.Properties.Ring ring as RingP
 open import Polynomial.Convolution R public
+import Polynomial.Twisted R nf nf-correct as T
 
 Poly : ℕ → Set c
 Poly n = Vec Carrier n
@@ -93,53 +93,35 @@ mul a b = tabulate (λ i → nf (coefficient a b i))
 mul-coefficient : ∀ {n} (a b : Poly n) i → lookup (mul a b) i ≈ coefficient a b i
 mul-coefficient a b i = trans (≡⇒≈ (lookup∘tabulate _ i)) (nf-correct _)
 
--- The low and high halves of the ordinary product.
-low : ∀ {n} → Poly n → Poly n → Poly n
-low a b = tabulate λ i → convolution a b (toℕ i)
-high : ∀ {n} → Poly n → Poly n → Poly n
-high {n} a b = tabulate λ i → convolution a b (toℕ i +ℕ n)
-
 -- Folding a high half onto a low half with X^n = -1.
 reduce : ∀ {n} → Poly n → Poly n → Poly n
 reduce = zipWith (λ a b → nf (a + (- b)))
 
+-- reduce is the fold of Polynomial.Twisted at t = -1.
+reduce-fold : ∀ {n} (as bs : Poly n) → reduce as bs ≈ᵖ T.fold (- 1#) as bs
+reduce-fold as bs i = trans (≡⇒≈ (lookup-zipWith _ i as bs))
+  (trans (nf-correct _) (trans (+-cong refl (sym (RingP.-1*x≈-x _)))
+    (sym (trans (≡⇒≈ (lookup-zipWith _ i as bs)) (nf-correct _)))))
+
 eval-reduce : ∀ {n} (as bs : Poly n) x → eval (reduce as bs) x ≈ eval as x + (- eval bs x)
-eval-reduce [] [] x = sym (trans (+-cong refl Group.ε⁻¹≈ε) (+-identityʳ 0#))
-eval-reduce (a ∷ as) (b ∷ bs) x =
-  trans (+-cong (nf-correct (a + (- b))) (*-cong refl (eval-reduce as bs x)))
-  (trans (+-cong refl (distribˡ x (eval as x) (- eval bs x)))
-  (trans (+-cong refl (+-cong refl (sym (RingP.-‿distribʳ-* x (eval bs x)))))
-  (trans (Add.interchange a (- b) (x * eval as x) (- (x * eval bs x)))
-    (+-cong refl (Group.⁻¹-∙-comm b (x * eval bs x))))))
+eval-reduce as bs x = trans (eval-cong (reduce as bs) (T.fold (- 1#) as bs) (reduce-fold as bs) x)
+  (trans (T.eval-fold (- 1#) as bs x) (+-cong refl (RingP.-1*x≈-x _)))
 
 -- At a root of X^n + 1, folding does not change the value.
 eval-negacyclic : ∀ {n} (as bs : Poly n) x → x ^ n ≈ - 1# →
   eval (reduce as bs) x ≈ eval (as ++ bs) x
 eval-negacyclic as bs x root =
-  trans (eval-reduce as bs x)
-    (trans (+-cong refl (sym (trans (*-cong root refl) (RingP.-1*x≈-x (eval bs x)))))
-      (sym (eval-append as bs x)))
+  trans (eval-cong (reduce as bs) (T.fold (- 1#) as bs) (reduce-fold as bs) x) (T.eval-twisted (- 1#) as bs x root)
 
 mul-is-reduction : ∀ {n} (a b : Poly n) → mul a b ≈ᵖ reduce (low a b) (high a b)
 mul-is-reduction a b i = trans (mul-coefficient a b i)
   (sym (trans (trans (≡⇒≈ (lookup-zipWith _ i (low a b) (high a b))) (nf-correct _))
     (+-cong (≡⇒≈ (lookup∘tabulate _ i)) (-‿cong (≡⇒≈ (lookup∘tabulate _ i))))))
 
--- The low and high halves together are the ordinary product.
-full-convolution-eval : ∀ {n} (a b : Poly n) x →
-  eval (low a b ++ high a b) x ≈ eval a x * eval b x
-full-convolution-eval {n} a b x =
-  trans (eval-append (low a b) (high a b) x)
-  (trans (+-cong (prefix-tabulate n (convolution a b) x)
-    (*-cong refl (prefix-tabulate n (λ k → convolution a b (k +ℕ n)) x)))
-  (trans (+-cong refl (*-cong refl
-    (prefix-cong n (λ k → convolution a b (k +ℕ n)) (λ k → convolution a b (n +ℕ k))
-      (λ k → ≡⇒≈ (E.cong (convolution a b) (NP.+-comm k n))) x)))
-  (trans (sym (prefix-split n n (convolution a b) x)) (convolution-eval a b x))))
-
 -- Evaluation at a root of X^n + 1 is multiplicative on R[X]/(X^n + 1).
 negacyclic-mul-eval : ∀ {n} (a b : Poly n) x → x ^ n ≈ - 1# →
   eval (mul a b) x ≈ eval a x * eval b x
-negacyclic-mul-eval a b x root =
-  trans (eval-cong (mul a b) (reduce (low a b) (high a b)) (mul-is-reduction a b) x)
-    (trans (eval-negacyclic (low a b) (high a b) x root) (full-convolution-eval a b x))
+negacyclic-mul-eval a b x root = trans
+  (eval-cong (mul a b) (T.mul (- 1#) a b)
+    (λ i → trans (mul-is-reduction a b i) (reduce-fold (low a b) (high a b) i)) x)
+  (T.twisted-mul-eval (- 1#) a b x root)

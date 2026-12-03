@@ -11,7 +11,7 @@ import Data.Nat.Properties as NP
 import Relation.Binary.PropositionalEquality as E
 open import Data.Bool.Base using (if_then_else_; _∧_)
 open import Data.Fin.Base using (Fin; toℕ)
-open import Data.Vec.Base using (Vec; []; _∷_; lookup; tabulate)
+open import Data.Vec.Base using (Vec; []; _∷_; _++_; lookup; tabulate)
 import Algebra.Properties.CommutativeSemigroup +-commutativeSemigroup as Add
 import Algebra.Properties.CommutativeSemigroup *-commutativeSemigroup as Mul
 open import Algebra.Definitions.RawMonoid +-rawMonoid public using (sum)
@@ -130,3 +130,21 @@ convolution-eval {suc m} {n} (a ∷ as) bs x rewrite NP.+-suc n m =
   (trans (+-cong (head-prefix-suc bs a m x) (*-cong refl (convolution-eval as bs x)))
   (trans (+-cong refl (sym (*-assoc x (eval as x) (eval bs x))))
     (sym (distribʳ (eval bs x) a (x * eval as x))))))))
+
+-- The low and high halves of the ordinary product of two length-n vectors.
+low : ∀ {n} → Vec Carrier n → Vec Carrier n → Vec Carrier n
+low a b = tabulate λ i → convolution a b (toℕ i)
+high : ∀ {n} → Vec Carrier n → Vec Carrier n → Vec Carrier n
+high {n} a b = tabulate λ i → convolution a b (toℕ i +ℕ n)
+
+-- The low and high halves together are the ordinary product.
+full-convolution-eval : ∀ {n} (a b : Vec Carrier n) x →
+  eval (low a b ++ high a b) x ≈ eval a x * eval b x
+full-convolution-eval {n} a b x =
+  trans (eval-append (low a b) (high a b) x)
+  (trans (+-cong (prefix-tabulate n (convolution a b) x)
+    (*-cong refl (prefix-tabulate n (λ k → convolution a b (k +ℕ n)) x)))
+  (trans (+-cong refl (*-cong refl
+    (prefix-cong n (λ k → convolution a b (k +ℕ n)) (λ k → convolution a b (n +ℕ k))
+      (λ k → reflexive (E.cong (convolution a b) (NP.+-comm k n))) x)))
+  (trans (sym (prefix-split n n (convolution a b) x)) (convolution-eval a b x))))
