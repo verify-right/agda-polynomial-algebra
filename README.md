@@ -104,7 +104,7 @@ With $t=0$ and $\varphi$ bijective, $(M,T)$ is isomorphic to $(R[X]/(X^n),X)$: t
 | `low-kernel : ∀ {n} m k (a : Vec Carrier n) → n ≤ m + k → Low k a → Zero (iterate T m a)` | `Low k` $\subseteq\ker T^m$ when $n\le m+k$. |
 | `kernel-low : ∀ {n} m k (a : Vec Carrier n) → m + k ≤ n → Zero (iterate T m a) → Low k a` | $\ker T^m\subseteq$ `Low k` when $m+k\le n$. |
 
-Together, for $k+m=n$: $\operatorname{range}T^k=\ker T^{m}$, the fact "ran $t^k$ equals ker $t^{d-k}$" of §2 of [the paper][isp]. Over a field the same holds for any block through $\varphi$; the Lean development does not state it and uses its consequence [`IsBlock.reach`][Blocks.lean].
+Together, for $k+m=n$: $\operatorname{range}T^k=\ker T^{m}$, the fact "ran $t^k$ equals ker $t^{d-k}$" of §2 of [the paper][isp]. For a block, $\varphi$ transports these statements; the transport is not formalized here. The Lean development does not state the identity and uses its consequence [`IsBlock.reach`][Blocks.lean].
 
 [OperatorExamples.agda](src/Polynomial/OperatorExamples.agda) checks by `refl` over $\mathbb Z$: $(1+X)(1+X^2)$ modulo $X^3-1$, $X^3+1$ and $X^3$; multiplication by $X$ as a rotation and as a shift; $T^3=0$; the preimage of $5X^2$ under $X^2$; and the telescoping identity for $3^3\cdot2-2\cdot5^3=-196$.
 
