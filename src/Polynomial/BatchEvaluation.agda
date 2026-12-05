@@ -147,8 +147,9 @@ module Agreement (nontrivial : 1# ≈ 0# → ⊥)
   open import Data.Nat.Base using (ℕ; _<_)
   open import Data.List.Base using (length)
   open import Data.Nat.Properties using (<⇒≱)
-  import Polynomial.Roots R no-zero-divisors as Roots
+  import Polynomial.Roots R as Roots
   open Roots using (Zero; zero-evaluates)
+  open Roots.IntegralDomain no-zero-divisors using (roots-bound)
   import Polynomial.Dense R as Dense
   open Dense using (Poly; eval)
   open Sound nontrivial no-zero-divisors using (sound)
@@ -177,4 +178,4 @@ module Agreement (nontrivial : 1# ≈ 0# → ⊥)
     g-zero : Zero g
     g-zero with zero-dec g
     ... | yes z = z
-    ... | no nonzero with () ← <⇒≱ large (Roots.roots-bound g nonzero S distinct roots)
+    ... | no nonzero with () ← <⇒≱ large (roots-bound g nonzero S distinct roots)
