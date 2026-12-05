@@ -127,3 +127,33 @@ complete {k} P ((a , b) ∷ cs) (h All.∷ hs) x = begin
     ((x - a) * q) * V + (x - a) * (H * V)  ≈⟨ +-cong (trans (*-assoc _ q V) (Mul.x∙yz≈y∙xz (x - a) q V)) (Mul.x∙yz≈y∙xz (x - a) H V) ⟩
     q * ((x - a) * V) + H * ((x - a) * V)  ≈⟨ sym (distribʳ ((x - a) * V) q H) ⟩
     (q + H) * ((x - a) * V) ∎
+
+------------------------------------------------------------------------
+-- Probabilistic soundness, as a root count. If some claim is false, the
+-- verifier's check N(z) = v(z)·A(z) holds on at most (k + m) ⊔ (K + m)
+-- distinct points z, for every v the prover may send (`accepting`). For z
+-- uniform on a set of size F, acceptance has probability ≤ ((k + m) ⊔
+-- (K + m))/F (2026/448, Theorem 4.2; here with a single query point).
+
+module Count (no-zero-divisors : ∀ u w → u * w ≈ 0# → u ≈ 0# ⊎ w ≈ 0#) where
+  import Polynomial.BatchEvaluation R as BE
+  open Roots.IntegralDomain no-zero-divisors using (roots-bound)
+  open import Data.Nat.Base using (_≤_)
+
+  accepting : ∀ (nontrivial : 1# ≈ 0# → ⊥) {k K} (P : Poly k) (v : Poly K) (cs : Claims) → Distinct cs →
+    ∀ {q : Carrier × Carrier} → Any (λ c′ → c′ ≡ q) cs → (eval P (proj₁ q) ≈ proj₂ q → ⊥) →
+    (S : List Carrier) → Roots.Distinct S → All (λ z → eval (Nᴾ P cs) z ≈ eval v z * eval (Aᴾ cs) z) S →
+    length S ≤ (k N.+ length cs) ⊔ (K N.+ length cs)
+  accepting nontrivial P v cs d m false S distinct agree =
+    roots-bound (gᴾ P v cs) nonzero S distinct (All.map root agree)
+    where
+    open BE.Sound nontrivial no-zero-divisors using (sound)
+    root : ∀ {z} → eval (Nᴾ P cs) z ≈ eval v z * eval (Aᴾ cs) z → eval (gᴾ P v cs) z ≈ 0#
+    root {z} e = trans (g-eval P v cs z) (subtract-equal _ _
+      (trans (sym (N-eval P cs z)) (trans e (*-cong refl (A-eval cs z)))))
+    settle : ∀ u w → u - w ≈ 0# → u ≈ w
+    settle u w e = sym (trans (sym (+-identityˡ w)) (trans (+-cong (sym e) refl)
+      (trans (+-assoc u (- w) w) (trans (+-cong refl (-‿inverseˡ w)) (+-identityʳ u)))))
+    nonzero : Roots.Zero (gᴾ P v cs) → ⊥
+    nonzero z = false (sound (eval P) (eval v) cs d
+      (λ x → settle _ _ (trans (sym (g-eval P v cs x)) (Roots.zero-evaluates (gᴾ P v cs) z x))) m)
