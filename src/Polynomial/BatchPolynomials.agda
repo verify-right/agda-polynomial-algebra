@@ -91,3 +91,39 @@ module Sound (nontrivial : 1# ≈ 0# → ⊥)
     root : ∀ {z} → eval (Nᴾ P cs) z ≈ eval v z * eval (Aᴾ cs) z → eval (gᴾ P v cs) z ≈ 0#
     root {z} e = trans (g-eval P v cs z) (subtract-equal _ _
       (trans (sym (N-eval P cs z)) (trans e (*-cong refl (A-eval cs z)))))
+
+------------------------------------------------------------------------
+-- Honest completeness. If every claim holds, Pᵢ = P − bᵢ vanishes at aᵢ,
+-- so P − bᵢ = (X − aᵢ)·qᵢ (synthetic division, `Roots.factor-at-root`)
+-- and N = A·Σᵢ qᵢ. The honest prover sends v = Σᵢ qᵢ, of degree ≤ k for
+-- P of degree ≤ k + 1, and v agrees with N/A everywhere (`complete`).
+
+honest : ∀ {k} → Poly (suc k) → Claims → Poly k
+honest {k} P [] = zeroP k
+honest {k} P ((a , b) ∷ cs) = addP (quotient (addP P (constant (suc k) (- b))) a) (honest P cs)
+
+complete : ∀ {k} (P : Poly (suc k)) (cs : Claims) → All (λ c′ → eval P (proj₁ c′) ≈ proj₂ c′) cs →
+  ∀ x → numerator (eval P) cs x ≈ eval (honest P cs) x * vanishing cs x
+complete {k} P [] All.[] x = sym (trans (*-cong (zero-eval k x) refl) (zeroˡ 1#))
+complete {k} P ((a , b) ∷ cs) (h All.∷ hs) x = begin
+  (eval P x - b) * V + (x - a) * numerator (eval P) cs x
+    ≈⟨ +-cong (*-cong factor refl) (*-cong refl (complete P cs hs x)) ⟩
+  ((x - a) * q) * V + (x - a) * (H * V)
+    ≈⟨ arrange ⟩
+  (q + H) * ((x - a) * V)
+    ≈⟨ *-cong (sym (add-eval (quotient Pb a) (honest P cs) x)) refl ⟩
+  eval (honest P ((a , b) ∷ cs)) x * vanishing ((a , b) ∷ cs) x ∎
+  where
+  Pb = addP P (constant (suc k) (- b))
+  V = vanishing cs x
+  q = eval (quotient Pb a) x
+  H = eval (honest P cs) x
+  Pb-eval : ∀ y → eval Pb y ≈ eval P y - b
+  Pb-eval y = trans (add-eval P _ y) (+-cong refl (constant-eval (suc k) (- b) y))
+  factor : eval P x - b ≈ (x - a) * q
+  factor = trans (sym (Pb-eval x)) (Roots.factor-at-root Pb a x (trans (Pb-eval a) (subtract-equal _ _ h)))
+  arrange : ((x - a) * q) * V + (x - a) * (H * V) ≈ (q + H) * ((x - a) * V)
+  arrange = begin
+    ((x - a) * q) * V + (x - a) * (H * V)  ≈⟨ +-cong (trans (*-assoc _ q V) (Mul.x∙yz≈y∙xz (x - a) q V)) (Mul.x∙yz≈y∙xz (x - a) H V) ⟩
+    q * ((x - a) * V) + H * ((x - a) * V)  ≈⟨ sym (distribʳ ((x - a) * V) q H) ⟩
+    (q + H) * ((x - a) * V) ∎
