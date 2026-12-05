@@ -8,16 +8,14 @@
 -- Generalizes the decidable counting form in agda-nightstream
 -- `Nightstream.PolynomialRoots.roots-bound`.
 open import Algebra.Bundles using (CommutativeRing)
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
-module Polynomial.Roots {c ℓ} (R : CommutativeRing c ℓ)
-  (no-zero-divisors : ∀ a b → CommutativeRing._≈_ R (CommutativeRing._*_ R a b) (CommutativeRing.0# R) →
-    CommutativeRing._≈_ R a (CommutativeRing.0# R) ⊎ CommutativeRing._≈_ R b (CommutativeRing.0# R)) where
+module Polynomial.Roots {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R
 open import Polynomial.DenseLaws R
 open import Data.Nat.Base using (ℕ; zero; suc; _≤_; z≤n; s≤s)
 open import Data.Product.Base using (_×_; _,_)
 open import Data.Empty using (⊥)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.List.Base using (List; []; _∷_; length)
 open import Data.List.Relation.Unary.All as All using (All; []; _∷_)
 open import Data.List.Relation.Unary.AllPairs using (AllPairs; []; _∷_)
@@ -51,18 +49,19 @@ quotient-zero (a ▹ (b ▹ p)) r root (tail-root , q0) =
 factor-at-root : ∀ {n} (p : Poly (suc n)) r x → eval p r ≈ 0# → eval p x ≈ (x - r) * eval (quotient p r) x
 factor-at-root p r x hr = trans (division p r x) (trans (+-cong hr refl) (+-identityˡ _))
 
--- Another root of p is a root of the quotient.
-root-transfer : ∀ {n} (p : Poly (suc n)) r x → eval p r ≈ 0# → (r ≈ x → ⊥) →
-  eval p x ≈ 0# → eval (quotient p r) x ≈ 0#
-root-transfer p r x hr different hx with no-zero-divisors (x - r) (eval (quotient p r) x) (trans (sym (factor-at-root p r x hr)) hx)
-... | inj₁ same with () ← different (sym (subtract-zero x r same))
-... | inj₂ root = root
+module IntegralDomain (no-zero-divisors : ∀ a b → a * b ≈ 0# → a ≈ 0# ⊎ b ≈ 0#) where
 
-roots-bound : ∀ {d} (p : Poly d) → (Zero p → ⊥) → (xs : List Carrier) → Distinct xs →
-  All (λ x → eval p x ≈ 0#) xs → length xs ≤ d
-roots-bound p nonzero [] _ _ = z≤n
-roots-bound (con a) nonzero (r ∷ xs) _ (root ∷ _) with () ← nonzero root
-roots-bound {suc d} p nonzero (r ∷ xs) (fresh ∷ distinct) (root ∷ roots) =
-  s≤s (roots-bound (quotient p r) (λ q0 → nonzero (quotient-zero p r root q0)) xs distinct
-    (All.zipWith (λ (different , hx) → root-transfer p r _ root different hx) (fresh , roots)))
+  -- Another root of p is a root of the quotient.
+  root-transfer : ∀ {n} (p : Poly (suc n)) r x → eval p r ≈ 0# → (r ≈ x → ⊥) →
+    eval p x ≈ 0# → eval (quotient p r) x ≈ 0#
+  root-transfer p r x hr different hx with no-zero-divisors (x - r) (eval (quotient p r) x) (trans (sym (factor-at-root p r x hr)) hx)
+  ... | inj₁ same with () ← different (sym (subtract-zero x r same))
+  ... | inj₂ root = root
 
+  roots-bound : ∀ {d} (p : Poly d) → (Zero p → ⊥) → (xs : List Carrier) → Distinct xs →
+    All (λ x → eval p x ≈ 0#) xs → length xs ≤ d
+  roots-bound p nonzero [] _ _ = z≤n
+  roots-bound (con a) nonzero (r ∷ xs) _ (root ∷ _) with () ← nonzero root
+  roots-bound {suc d} p nonzero (r ∷ xs) (fresh ∷ distinct) (root ∷ roots) =
+    s≤s (roots-bound (quotient p r) (λ q0 → nonzero (quotient-zero p r root q0)) xs distinct
+      (All.zipWith (λ (different , hx) → root-transfer p r _ root different hx) (fresh , roots)))
