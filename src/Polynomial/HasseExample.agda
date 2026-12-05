@@ -13,3 +13,13 @@ shift-example = refl
 -- The Hasse values at 1 are the same coefficients.
 values-example : values 0 1 (1 ∷ 2 ∷ 3 ∷ []) ≡ 6 ∷ 8 ∷ 3 ∷ []
 values-example = refl
+
+-- Over ℤ: p = (X − 1)² = 1 − 2X + X². Its Hasse values at 1 are 0, 0, 1,
+-- so 1 is a zero of multiplicity 2 (`vanishing`).
+module Integers where
+  open import Data.Integer.Base using (+_; -[1+_])
+  import Data.Integer.Properties as ZP
+  open import Polynomial.Hasse ZP.+-*-commutativeSemiring using () renaming (values to valuesℤ)
+
+  double-root : valuesℤ 0 (+ 1) (+ 1 ∷ -[1+ 1 ] ∷ + 1 ∷ []) ≡ + 0 ∷ + 0 ∷ + 1 ∷ []
+  double-root = refl

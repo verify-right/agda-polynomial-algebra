@@ -18,10 +18,10 @@ module Polynomial.Hasse {c ℓ} (R : CommutativeSemiring c ℓ) where
 open CommutativeSemiring R
 open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Fin.Base as F using (Fin; toℕ)
-open import Data.Vec.Base using (Vec; []; _∷_; _∷ʳ_; zipWith; map; replicate; lookup; tabulate)
+open import Data.Vec.Base using (Vec; []; _∷_; _∷ʳ_; _++_; zipWith; map; replicate; lookup; tabulate)
 import Data.Nat.Base
 open import Relation.Binary.Reasoning.Setoid setoid
-open import Polynomial.Vector semiring using (eval)
+open import Polynomial.Vector semiring using (eval; eval-cong; eval-append; _≈ᵖ_; _^_)
 import Algebra.Properties.CommutativeSemigroup +-commutativeSemigroup as Add
 
 _⊕_ : ∀ {n} → Vec Carrier n → Vec Carrier n → Vec Carrier n
@@ -186,3 +186,18 @@ taylor {suc n} a (c ∷ q) x = begin
     c + (x + a) * eval T₀ x ∎
     where open import Algebra.Solver.Ring.NaturalCoefficients.Default R using (solve; _:+_; _:*_; _:=_)
 
+
+------------------------------------------------------------------------
+-- Multiplicity from vanishing Hasse derivatives.
+
+-- If (D^[i] p)(a) = 0 for i < t, then p(x + a) = xᵗ·r(x), where r lists
+-- the remaining Hasse values: a is a zero of p of multiplicity ≥ t
+-- (2026/448, Definition 2.1, with mult read through Taylor's formula).
+vanishing : ∀ {t m} a (p : Vec Carrier (t Data.Nat.Base.+ m)) (r : Vec Carrier m) →
+  values 0 a p ≈ᵖ replicate t 0# ++ r → ∀ x → eval p (x + a) ≈ (x ^ t) * eval r x
+vanishing {t} a p r h x = begin
+  eval p (x + a)                          ≈⟨ sym (taylor a p x) ⟩
+  eval (values 0 a p) x                   ≈⟨ eval-cong (values 0 a p) (replicate t 0# ++ r) h x ⟩
+  eval (replicate t 0# ++ r) x            ≈⟨ eval-append (replicate t 0#) r x ⟩
+  eval (replicate t 0#) x + (x ^ t) * eval r x ≈⟨ trans (+-cong (eval-zeros t x) refl) (+-identityˡ _) ⟩
+  (x ^ t) * eval r x ∎
