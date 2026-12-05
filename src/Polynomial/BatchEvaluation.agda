@@ -14,15 +14,18 @@
 --   * `sound`: if N(x) = v(x)·A(x) for all x, the aᵢ are pairwise distinct
 --     and R is nontrivial with no zero divisors, every claim holds:
 --     p(aᵢ) = bᵢ.
--- Conversion of agreement on more than k + m points into N = v·A is root
--- counting (`Polynomial.DenseLaws`, used by agda-nightstream
--- `Nightstream.PolynomialRoots.roots-bound`).
+--   * `Agreement.agreement-sound`: if a polynomial g of degree ≤ D equals
+--     N − v·A and vanishes at more than D distinct points, every claim
+--     holds (root bound `Polynomial.Roots.roots-bound`; needs a ≈ 0
+--     decidable). In 2026/448, D = k + m and the points are where v
+--     agrees with N/A.
 open import Algebra.Bundles using (CommutativeRing)
 module Polynomial.BatchEvaluation {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R
 open import Data.Empty using (⊥)
 open import Level using (_⊔_)
+open import Relation.Nullary.Decidable using (Dec; yes; no)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.List.Base using (List; []; _∷_)
@@ -131,3 +134,47 @@ module Sound (nontrivial : 1# ≈ 0# → ⊥)
       0# ∎
   ... | inj₁ e = settle (p (proj₁ q)) (proj₂ q) e
   ... | inj₂ e with () ← nonzero (proj₁ q) (cs ─ m) (others d m) e
+
+------------------------------------------------------------------------
+-- From agreement on many points to every claim.
+
+-- `zero?` decides a ≈ 0: the root bound only refutes ¬ Zero g, and
+-- deciding Zero g turns that into Zero g constructively.
+module Agreement (nontrivial : 1# ≈ 0# → ⊥)
+                 (no-zero-divisors : ∀ u v → u * v ≈ 0# → u ≈ 0# ⊎ v ≈ 0#)
+                 (zero? : ∀ a → Dec (a ≈ 0#)) where
+  open import Data.Product.Base using (_,_)
+  open import Data.Nat.Base using (ℕ; _<_)
+  open import Data.List.Base using (length)
+  open import Data.Nat.Properties using (<⇒≱)
+  import Polynomial.Roots R no-zero-divisors as Roots
+  open Roots using (Zero; zero-evaluates)
+  import Polynomial.Dense R as Dense
+  open Dense using (Poly; eval)
+  open Sound nontrivial no-zero-divisors using (sound)
+
+  private
+    settle : ∀ u w → u - w ≈ 0# → u ≈ w
+    settle u w e = sym (trans (sym (+-identityˡ w)) (trans (+-cong (sym e) refl)
+      (trans (+-assoc u (- w) w) (trans (+-cong refl (-‿inverseˡ w)) (+-identityʳ u)))))
+
+  -- If g = N − v·A has degree ≤ D and vanishes at more than D distinct
+  -- points (where v agrees with N/A), every claim holds.
+  agreement-sound : ∀ (p v : Carrier → Carrier) (cs : Claims) → Distinct cs →
+    ∀ {D} (g : Poly D) → (∀ x → eval g x ≈ numerator p cs x - v x * vanishing cs x) →
+    (S : List Carrier) → Roots.Distinct S → All (λ x → eval g x ≈ 0#) S → D < length S →
+    ∀ {q : Carrier × Carrier} (m : Any (λ c′ → c′ ≡ q) cs) → p (proj₁ q) ≈ proj₂ q
+  agreement-sound p v cs d g represents S distinct roots large =
+    sound p v cs d (λ x → settle _ _ (trans (sym (represents x)) (zero-evaluates g g-zero x)))
+    where
+    zero-dec : ∀ {n} (h : Poly n) → Dec (Zero h)
+    zero-dec (Dense.con a) = zero? a
+    zero-dec (a Dense.▹ h) with zero? a | zero-dec h
+    ... | yes a0 | yes h0 = yes (a0 , h0)
+    ... | no a≠0 | _ = no (λ (a0 , _) → a≠0 a0)
+    ... | yes _ | no h≠0 = no (λ (_ , h0) → h≠0 h0)
+
+    g-zero : Zero g
+    g-zero with zero-dec g
+    ... | yes z = z
+    ... | no nonzero with () ← <⇒≱ large (Roots.roots-bound g nonzero S distinct roots)
