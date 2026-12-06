@@ -72,3 +72,19 @@ module Unique (zero? : ∀ a → Dec (a ≈ 0#))
     combine : ∀ {x} → eval q x ≈ y x * eval locator x → eval p x ≈ y x →
       eval q x ≈ eval p x * eval locator x
     combine equation agreement = trans equation (*-cong (sym agreement) refl)
+
+open import Relation.Binary.Definitions using (Decidable)
+-- Expose the result in the coefficient-vector interface used by monic
+-- polynomial division. Setoid equality need not be propositional equality.
+module Coefficientwise (equal? : Decidable _≈_)
+  (no-zero-divisors : ∀ a b → a * b ≈ 0# → a ≈ 0# ⊎ b ≈ 0#) where
+  import Polynomial.Agreement R equal? as A
+  import Data.Vec.Relation.Binary.Pointwise.Inductive as PW
+  module U = Unique (λ a → equal? a 0#) no-zero-divisors
+
+  coefficients : ∀ {d e} (q : Poly (d N.+ e)) (p : Poly d) (locator : Poly e)
+    (points : List Carrier) → Roots.Distinct points →
+    All (λ x → eval q x ≈ eval p x * eval locator x) points →
+    d N.+ e N.< length points → PW.Pointwise _≈_ (toVec q) (toVec (mulP p locator))
+  coefficients q p locator points distinct agrees many = A.zero-difference-coefficients q (mulP p locator)
+    (U.difference-zero q p locator points distinct agrees many)
