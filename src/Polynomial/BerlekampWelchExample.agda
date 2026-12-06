@@ -25,3 +25,16 @@ correct-point = certificate p errors (+ 0) (+ 1) (inj₁ refl)
 
 error-point : eval (numerator p errors) (+ 1) ≡ (+ 5) * eval (locator errors) (+ 1)
 error-point = certificate p errors (+ 1) (+ 5) (inj₂ (here refl))
+
+-- The error list is computable when equality on received values is decidable.
+import Polynomial.BerlekampWelch Z.+-*-commutativeRing as BW
+module Build = BW.Construct Z._≟_
+
+claims : Claims
+claims = ((+ 0 , + 1) ∷ (+ 1 , + 5) ∷ (+ 2 , + 5) ∷ [])
+
+filtered : Build.errors p claims ≡ errors
+filtered = refl
+
+constructed-equation : eval (numerator p (Build.errors p claims)) (+ 1) ≡ (+ 5) * eval (locator (Build.errors p claims)) (+ 1)
+constructed-equation = Build.equations p claims (Data.List.Relation.Unary.Any.there (here refl))

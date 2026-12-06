@@ -38,3 +38,38 @@ certificate p errors x y (inj₁ agrees) = trans (mul-eval p (locator errors) x)
 certificate p errors x y (inj₂ error) = trans (mul-eval p (locator errors) x)
   (trans (trans (*-cong refl (locator-root errors error)) (zeroʳ _))
     (sym (trans (*-cong refl (locator-root errors error)) (zeroʳ y))))
+
+open import Relation.Nullary.Decidable using (Dec)
+-- If ring equality is decidable, identify the error list constructively.
+module Construct (equal? : ∀ a b → Dec (a ≈ b)) where
+  open import Relation.Nullary.Decidable using (yes; no)
+  open import Data.Nat.Base using (zero; suc; _≤_; z≤n; s≤s)
+  import Data.Nat.Properties as NP
+
+  errors : ∀ {d} → Poly d → Claims → Claims
+  errors p [] = []
+  errors p ((x , y) ∷ cs) with equal? (eval p x) y
+  ... | yes _ = errors p cs
+  ... | no _ = (x , y) ∷ errors p cs
+
+  error-count : ∀ {d} (p : Poly d) cs → length (errors p cs) ≤ length cs
+  error-count p [] = z≤n
+  error-count p ((x , y) ∷ cs) with equal? (eval p x) y
+  ... | yes _ = NP.m≤n⇒m≤1+n (error-count p cs)
+  ... | no _ = s≤s (error-count p cs)
+
+  -- Every input claim is either correct or listed among the errors.
+  coverage : ∀ {d} (p : Poly d) cs {q} → Any (λ q′ → q′ ≡ q) cs →
+    (eval p (proj₁ q) ≈ Data.Product.Base.proj₂ q) ⊎ Any (λ q′ → proj₁ q′ ≡ proj₁ q) (errors p cs)
+  coverage p ((x , y) ∷ cs) (here Eq.refl) with equal? (eval p x) y
+  ... | yes agrees = inj₁ agrees
+  ... | no _ = inj₂ (here Eq.refl)
+  coverage p ((x , y) ∷ cs) (there h) with equal? (eval p x) y
+  ... | yes _ = coverage p cs h
+  ... | no _ with coverage p cs h
+  ...   | inj₁ agrees = inj₁ agrees
+  ...   | inj₂ bad = inj₂ (there bad)
+
+  equations : ∀ {d} (p : Poly d) cs {q} → Any (λ q′ → q′ ≡ q) cs →
+    eval (numerator p (errors p cs)) (proj₁ q) ≈ Data.Product.Base.proj₂ q * eval (locator (errors p cs)) (proj₁ q)
+  equations p cs {q} member = certificate p (errors p cs) (proj₁ q) (Data.Product.Base.proj₂ q) (coverage p cs member)
