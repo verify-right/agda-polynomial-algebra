@@ -95,3 +95,12 @@ module ResidueEvaluationExample where
   coeffs : Vec ℕ 6
   coeffs = 0 ∷ 1 ∷ 2 ∷ 3 ∷ 4 ∷ 5 ∷ []
   decomposition = I.eval-residues {a = 3} {k = 2} coeffs 2
+
+module ResidueFoldExample where
+  import Data.Nat.Properties
+  import Polynomial.ResidueFold Data.Nat.Properties.+-*-commutativeSemiring as F
+  open import Data.Nat.Base using (ℕ)
+  coeffs : Vec ℕ 6
+  coeffs = 0 ∷ 1 ∷ 2 ∷ 3 ∷ 4 ∷ 5 ∷ []
+  folded : F.fold {a = 3} {k = 2} 2 coeffs ≡ 10 ∷ 31 ∷ []
+  folded = refl

@@ -59,3 +59,11 @@ blocks reconstructed from residue classes. Both results hold over any
 semiring. `Polynomial.ResidueInterchange.eval-residues` interchanges the two evaluation
 orders over a commutative semiring. It proves `p(x) = Σⱼ xʲ Fⱼ(xᵃ)` in
 Horner form, where `Fⱼ` is residue part `j`.
+
+`Polynomial.ResidueFold.fold` combines the residue parts at a challenge `α`.
+`eval-fold` proves that evaluating the result at `y` is the same as evaluating
+each part at `y` and combining those values at `α`. In particular, `self-fold`
+recovers `p(x)` by choosing `α = x` and `y = x^a`. For the modulo-three vector
+above and `α = 2`, the folded coefficients are `(10, 31)`, as checked in
+`Polynomial.Examples`. This coefficient identity does not recover the parts
+from oracle evaluations at roots of unity.
