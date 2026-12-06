@@ -26,9 +26,17 @@ certificate to every claim. The checked example filters the three received
 values `(1, 5, 5)` at points `(0, 1, 2)` to the single error at 1.
 
 This establishes a solution to the locator equations when `p` is known.
-It does not recover `p` from a received word, solve the equations, or prove
-that a solution uniquely recovers `p`. Those
-steps are needed for a decoder. For the complete algorithm and its distance
+[BerlekampWelchUniqueness.agda](../src/Polynomial/BerlekampWelchUniqueness.agda)
+proves a complementary uniqueness step. If `Q` has degree at most `d+e`,
+`p` at most `d`, and `E` at most `e`, then equations at more than `d+e`
+distinct correct positions force every coefficient of `Q−pE` to vanish.
+The proof uses the polynomial root bound, decidable zero equality and the
+absence of zero divisors. The `received` theorem obtains the required
+agreements from the interpolation equations and correctness at those points.
+
+This does not recover `p` from a received word or solve the equations.
+Those steps, together with the error-count argument and quotient recovery,
+are needed for a decoder. For the complete algorithm and its distance
 condition, see Stanford CS250, [Lecture 5, §1](https://web.stanford.edu/class/archive/cs/cs250/cs250.1224/lectureNotes/Lecture5-compressed.pdf).
 
 **Exercise.** Change the received value 5 to 9. Why does the equation still
