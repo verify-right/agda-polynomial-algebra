@@ -22,7 +22,7 @@ are inverse operations on these vectors. Trailing zero coefficients are kept,
 so the result is an equality of coefficient vectors, not just an equality of
 polynomial functions.
 
-Over a commutative semiring, `eval-split` proves
+Over any semiring, `eval-split` proves
 
 ```text
 p(x) = E(x²) + x O(x²).

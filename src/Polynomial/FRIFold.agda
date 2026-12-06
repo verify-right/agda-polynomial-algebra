@@ -7,7 +7,7 @@ module Polynomial.FRIFold {c ℓ} (R : CommutativeRing c ℓ) where
 open CommutativeRing R
 open import Data.Vec.Base using (Vec)
 open import Polynomial.Vector semiring using (eval)
-open import Polynomial.ParitySplit commutativeSemiring using (double; even; odd)
+open import Polynomial.ParitySplit semiring using (double; even; odd)
 import Polynomial.Twisted R (λ x → x) (λ _ → refl) as Twisted
 
 -- The output has half as many coefficients as the input.

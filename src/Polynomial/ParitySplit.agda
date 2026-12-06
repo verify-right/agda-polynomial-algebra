@@ -2,17 +2,16 @@
 -- Split a coefficient vector into even and odd powers for one FRI fold.
 -- See Haböck, "A summary on the FRI low degree test",
 -- https://eprint.iacr.org/2022/1216, §3.
-open import Algebra.Bundles using (CommutativeSemiring)
-module Polynomial.ParitySplit {c ℓ} (R : CommutativeSemiring c ℓ) where
+open import Algebra.Bundles using (Semiring)
+module Polynomial.ParitySplit {c ℓ} (R : Semiring c ℓ) where
 
-open CommutativeSemiring R hiding (zero)
+open Semiring R hiding (zero)
 open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Vec.Base using (Vec; []; _∷_)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; cong)
-open import Polynomial.Vector semiring using (eval)
+open import Polynomial.Vector R using (eval)
 import Algebra.Properties.CommutativeSemigroup as CS
 module Add = CS +-commutativeSemigroup
-module Mul = CS *-commutativeSemigroup
 open import Relation.Binary.Reasoning.Setoid setoid
 
 double : ℕ → ℕ
@@ -60,7 +59,7 @@ eval-split {suc n} (a ∷ b ∷ as) x = begin
   (a + x * b) + ((x * x) * e + (x * x) * (x * o))
     ≈⟨ Add.interchange a (x * b) ((x * x) * e) ((x * x) * (x * o)) ⟩
   (a + (x * x) * e) + (x * b + (x * x) * (x * o))
-    ≈⟨ +-cong refl (+-cong refl (sym (Mul.x∙yz≈y∙xz x (x * x) o))) ⟩
+    ≈⟨ +-cong refl (+-cong refl (trans (sym (*-assoc (x * x) x o)) (trans (*-cong (*-assoc x x x) refl) (*-assoc x (x * x) o)))) ⟩
   (a + (x * x) * e) + (x * b + x * ((x * x) * o))
     ≈⟨ +-cong refl (sym (distribˡ x b ((x * x) * o))) ⟩
   (a + (x * x) * e) + x * (b + (x * x) * o) ∎
