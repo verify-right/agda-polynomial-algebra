@@ -39,9 +39,18 @@ there are at most `e` errors and more than `d+2e` distinct claims. Its
 `Recovery.product-unique` combines this counting argument with the root bound.
 The checked four-point example has `d=e=1` and one corrupted value.
 
-This does not recover `p` from a received word or solve the equations.
-Those steps, together with quotient recovery,
-are needed for a decoder. For the complete algorithm and its distance
+[BerlekampWelchRecovery.agda](../src/Polynomial/BerlekampWelchRecovery.agda)
+now proves quotient recovery. Given a monic locator `E`, a solution `Q` of
+the received equations, and a polynomial `p` within the error bound, its
+bounded monic division of `Q` by `E` returns the coefficients of `p` and
+zero remainder. The proof combines the distance argument, the dense-to-monic
+representation bridge and uniqueness of monic division. It assumes decidable
+coefficient equality, no zero divisors and distinct evaluation points. The
+[four-point example](../src/Polynomial/BerlekampWelchRecoveryExample.agda)
+checks the recovered quotient and remainder.
+
+This does not solve the interpolation equations from the received word.
+That step is needed for an executable decoder. For the complete algorithm and its distance
 condition, see Stanford CS250, [Lecture 5, §1](https://web.stanford.edu/class/archive/cs/cs250/cs250.1224/lectureNotes/Lecture5-compressed.pdf).
 
 **Exercise.** Change the received value 5 to 9. Why does the equation still
