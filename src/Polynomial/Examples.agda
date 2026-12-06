@@ -56,3 +56,22 @@ module NegacyclicExample where
   product : Z.mul (+ 1 ∷ + 0 ∷ + 0 ∷ + 1 ∷ []) (+ 1 ∷ + 2 ∷ + 0 ∷ + 0 ∷ [])
           ≡ -[1+ 0 ] ∷ + 2 ∷ + 0 ∷ + 1 ∷ []
   product = refl
+
+-- FRI coefficient fold: (1 + 2X + 3X² + 4X³) becomes
+-- (1 + 3Y) + 5(2 + 4Y) = 11 + 23Y.
+module FRIFoldExample where
+  import Polynomial.FRIFold +-*-commutativeRing as FRI
+  open import Data.Rational.Base using (_/_)
+  private
+    4ℚ 5ℚ 11ℚ 23ℚ 103ℚ : ℚ
+    4ℚ = + 4 / 1
+    5ℚ = + 5 / 1
+    11ℚ = + 11 / 1
+    23ℚ = + 23 / 1
+    103ℚ = + 103 / 1
+  input : Vec ℚ 4
+  input = 1ℚ ∷ 2ℚ ∷ 3ℚ ∷ 4ℚ ∷ []
+  folded : FRI.fold 5ℚ input ≡ 11ℚ ∷ 23ℚ ∷ []
+  folded = refl
+  evaluation : eval (FRI.fold 5ℚ input) 4ℚ ≡ 103ℚ
+  evaluation = refl

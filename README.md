@@ -183,3 +183,10 @@ The Agda standard library has no coefficient-polynomial library. Its Horner norm
 [Blocks.lean]: https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/isp-hilbert-spaces/Minimal/Blocks.lean
 [isp]: https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/isp-hilbert-spaces/paper.pdf
 [Lemma2Setup.lean]: https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/isp-hilbert-spaces/Minimal/Lemma2Setup.lean#L117
+
+[ParitySplit.agda](src/Polynomial/ParitySplit.agda) splits an even-length
+coefficient vector into even and odd powers and proves the split/interleave
+inverse laws and `eval-split`. [FRIFold.agda](src/Polynomial/FRIFold.agda)
+uses the existing twisted fold to evaluate their linear combination. The
+[folding tutorial](docs/fri-folding.md) gives a worked example and states the
+limits of these coefficient-level results.
