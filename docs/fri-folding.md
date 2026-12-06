@@ -50,11 +50,12 @@ The part at index `j` contains coefficients with exponents `i·a + j`.
 `merge-split` and `split-merge` prove both inverse laws for any coefficient
 type, including zero-sized vectors. The example in `Polynomial.Examples`
 splits `0, 1, 2, 3, 4, 5` into `(0, 3)`, `(1, 4)`, and `(2, 5)`.
-The general-arity evaluation and interpolation identities remain separate.
+The inverse-DFT interpolation identity remains separate.
 
 `Polynomial.BlockEvaluation.eval-blocks` evaluates consecutive blocks with
 Horner's rule at `x^a`, after evaluating each block at `x`.
 `Polynomial.ResidueEvaluation.eval-split-blocks` applies that identity to the
 blocks reconstructed from residue classes. Both results hold over any
-semiring. The formula expresses the same polynomial through its residue
-representation; it does not yet interchange the two evaluation orders.
+semiring. `Polynomial.ResidueInterchange.eval-residues` interchanges the two evaluation
+orders over a commutative semiring. It proves `p(x) = Σⱼ xʲ Fⱼ(xᵃ)` in
+Horner form, where `Fⱼ` is residue part `j`.

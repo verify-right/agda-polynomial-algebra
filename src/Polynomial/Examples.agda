@@ -87,3 +87,11 @@ module ResidueSplitExample where
   residues = refl
   reconstruct : S.merge {a = 3} {k = 2} (S.split {a = 3} {k = 2} coeffs) ≡ coeffs
   reconstruct = S.merge-split {a = 3} {k = 2} coeffs
+
+module ResidueEvaluationExample where
+  import Data.Nat.Properties
+  import Polynomial.ResidueInterchange Data.Nat.Properties.+-*-commutativeSemiring as I
+  open import Data.Nat.Base using (ℕ)
+  coeffs : Vec ℕ 6
+  coeffs = 0 ∷ 1 ∷ 2 ∷ 3 ∷ 4 ∷ 5 ∷ []
+  decomposition = I.eval-residues {a = 3} {k = 2} coeffs 2
