@@ -33,9 +33,14 @@ distinct correct positions force every coefficient of `Q−pE` to vanish.
 The proof uses the polynomial root bound, decidable zero equality and the
 absence of zero divisors. The `received` theorem obtains the required
 agreements from the interpolation equations and correctness at those points.
+[BerlekampWelchDistance.agda](../src/Polynomial/BerlekampWelchDistance.agda)
+filters the correct claims and proves there are more than `d+e` of them when
+there are at most `e` errors and more than `d+2e` distinct claims. Its
+`Recovery.product-unique` combines this counting argument with the root bound.
+The checked four-point example has `d=e=1` and one corrupted value.
 
 This does not recover `p` from a received word or solve the equations.
-Those steps, together with the error-count argument and quotient recovery,
+Those steps, together with quotient recovery,
 are needed for a decoder. For the complete algorithm and its distance
 condition, see Stanford CS250, [Lecture 5, §1](https://web.stanford.edu/class/archive/cs/cs250/cs250.1224/lectureNotes/Lecture5-compressed.pdf).
 
