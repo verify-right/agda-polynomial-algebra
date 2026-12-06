@@ -36,3 +36,20 @@ split-merge {a = a} {k} parts = trans (V.tabulate-cong outer) (V.tabulate∘look
     inner : ∀ (j : Fin a) (i : Fin k) → lookup (merge {a = a} {k = k} parts) (combine i j) ≡ lookup (lookup parts j) i
     inner j i = trans (V.lookup∘tabulate _ (combine i j))
       (cong (λ pair → lookup (lookup parts (proj₂ pair)) (proj₁ pair)) (F.remQuot-combine {n = k} {k = a} i j))
+
+-- Group residue classes back into consecutive exponent blocks.
+rows : ∀ {ℓ} {A : Set ℓ} {a k} → Vec (Vec A k) a → Vec (Vec A a) k
+rows {a = a} {k} parts = tabulate (λ i → tabulate (λ j → lookup (lookup parts j) i))
+
+concat-rows : ∀ {ℓ} {A : Set ℓ} {a k} (parts : Vec (Vec A k) a) →
+  Data.Vec.Base.concat (rows {a = a} {k = k} parts) ≡ merge {a = a} {k = k} parts
+concat-rows {a = a} {k} parts = trans (sym (V.tabulate∘lookup _))
+  (trans (V.tabulate-cong point) (V.tabulate∘lookup _))
+  where
+  import Data.Vec.Base
+  rs = rows {a = a} {k = k} parts
+  point : ∀ (z : Fin (k * a)) → lookup (Data.Vec.Base.concat rs) z ≡ lookup (merge {a = a} {k = k} parts) z
+  point z = trans (cong (lookup (Data.Vec.Base.concat rs)) (sym (F.combine-remQuot {n = k} a z)))
+    (trans (V.lookup-concat rs (quotient {m = k} a z) (remainder {m = k} a z))
+      (trans (cong (λ v → lookup v (remainder {m = k} a z)) (V.lookup∘tabulate _ (quotient {m = k} a z)))
+        (trans (V.lookup∘tabulate _ (remainder {m = k} a z)) (sym (V.lookup∘tabulate _ z)))))
