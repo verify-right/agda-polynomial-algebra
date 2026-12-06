@@ -75,3 +75,15 @@ module FRIFoldExample where
   folded = refl
   evaluation : eval (FRI.fold 5ℚ input) 4ℚ ≡ 103ℚ
   evaluation = refl
+
+-- Exponents 0,…,5 split into residue classes modulo three.
+module ResidueSplitExample where
+  import Polynomial.ResidueSplit as S
+  open import Data.Nat.Base using (ℕ)
+  coeffs : Vec ℕ 6
+  coeffs = 0 ∷ 1 ∷ 2 ∷ 3 ∷ 4 ∷ 5 ∷ []
+  residues : S.split {a = 3} {k = 2} coeffs ≡
+    (0 ∷ 3 ∷ []) ∷ (1 ∷ 4 ∷ []) ∷ (2 ∷ 5 ∷ []) ∷ []
+  residues = refl
+  reconstruct : S.merge {a = 3} {k = 2} (S.split {a = 3} {k = 2} coeffs) ≡ coeffs
+  reconstruct = S.merge-split {a = 3} {k = 2} coeffs

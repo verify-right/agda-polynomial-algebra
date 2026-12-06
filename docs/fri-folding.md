@@ -43,3 +43,11 @@ soundness bound. See Haböck, [*A summary on the FRI low degree test*, §3.1](ht
 
 **Exercise.** Split `p(X) = 2 + X + 4X² + 3X³`, then compute its fold at
 `α = 2`. Check the result at `Y = 3` in both forms.
+
+For arity `a`, [Polynomial.ResidueSplit](../src/Polynomial/ResidueSplit.agda)
+separates a vector of `k·a` coefficients into `a` vectors of length `k`.
+The part at index `j` contains coefficients with exponents `i·a + j`.
+`merge-split` and `split-merge` prove both inverse laws for any coefficient
+type, including zero-sized vectors. The example in `Polynomial.Examples`
+splits `0, 1, 2, 3, 4, 5` into `(0, 3)`, `(1, 4)`, and `(2, 5)`.
+The general-arity evaluation and interpolation identities remain separate.
