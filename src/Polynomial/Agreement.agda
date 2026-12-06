@@ -13,7 +13,7 @@ open import Data.List.Relation.Unary.AllPairs using (AllPairs; []; _∷_)
 open import Data.Bool.Base using (Bool; true; false)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Sum.Base using (_⊎_)
-open import Relation.Nullary.Decidable using (yes; no)
+open import Relation.Nullary.Decidable using (yes; no; does)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; cong; subst)
 open import Polynomial.DenseLaws R
 open import Polynomial.Roots R using (Zero; Distinct)
@@ -21,9 +21,7 @@ import Polynomial.Roots R as Roots
 
 -- The root-bound list is constructed using decidable equality of values.
 agrees : ∀ {d} → Poly d → Poly d → Carrier → Bool
-agrees p q x with eval p x ≈? eval q x
-... | yes _ = true
-... | no _ = false
+agrees p q x = does (eval p x ≈? eval q x)
 
 count : ∀ {d} → Poly d → Poly d → List Carrier → ℕ
 count p q [] = zero
