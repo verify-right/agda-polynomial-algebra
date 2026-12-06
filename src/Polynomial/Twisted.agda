@@ -15,19 +15,20 @@ open import Data.Vec.Base using (Vec; []; _∷_; _++_; zipWith)
 import Algebra.Properties.CommutativeSemigroup +-commutativeSemigroup as Add
 import Algebra.Properties.CommutativeSemigroup *-commutativeSemigroup as Mul
 open import Polynomial.Convolution R public
+import Polynomial.LinearCombination commutativeSemiring as Linear
 
 -- Folding a high half onto a low half with X^n = t.
 fold : ∀ {n} → Carrier → Vec Carrier n → Vec Carrier n → Vec Carrier n
 fold t = zipWith (λ a b → nf (a + t * b))
 
 eval-fold : ∀ {n} t (as bs : Vec Carrier n) x → eval (fold t as bs) x ≈ eval as x + t * eval bs x
-eval-fold t [] [] x = sym (trans (+-cong refl (zeroʳ t)) (+-identityʳ 0#))
-eval-fold t (a ∷ as) (b ∷ bs) x =
-  trans (+-cong (nf-correct (a + t * b)) (*-cong refl (eval-fold t as bs x)))
-  (trans (+-cong refl (distribˡ x (eval as x) (t * eval bs x)))
-  (trans (Add.interchange a (t * b) (x * eval as x) (x * (t * eval bs x)))
-    (+-cong refl (trans (+-cong refl (Mul.x∙yz≈y∙xz x t (eval bs x)))
-      (sym (distribˡ t b (x * eval bs x)))))))
+eval-fold t as bs x = trans (eval-cong (fold t as bs) (Linear.combine t as bs) point x)
+  (Linear.eval-combine t as bs x)
+  where
+  import Data.Vec.Properties as V
+  point : ∀ i → Data.Vec.Base.lookup (fold t as bs) i ≈ Data.Vec.Base.lookup (Linear.combine t as bs) i
+  point i = trans (reflexive (V.lookup-zipWith (λ a b → nf (a + t * b)) i as bs))
+    (trans (nf-correct _) (sym (reflexive (V.lookup-zipWith (λ a b → a + t * b) i as bs))))
 
 -- At a root of X^n - t, folding does not change the value.
 eval-twisted : ∀ {n} t (as bs : Vec Carrier n) x → x ^ n ≈ t →
