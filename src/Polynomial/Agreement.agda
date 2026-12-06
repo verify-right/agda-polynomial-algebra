@@ -12,11 +12,13 @@ open import Data.List.Relation.Unary.All as All using (All; []; _∷_)
 open import Data.List.Relation.Unary.AllPairs using (AllPairs; []; _∷_)
 open import Data.Bool.Base using (Bool; true; false)
 open import Data.Empty using (⊥; ⊥-elim)
+open import Data.Product.Base using (_,_)
 open import Data.Sum.Base using (_⊎_)
 open import Relation.Nullary.Decidable using (yes; no; does)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; cong; subst)
 open import Polynomial.DenseLaws R
 open import Polynomial.Roots R using (Zero; Distinct)
+open import Data.Vec.Relation.Binary.Pointwise.Inductive using (Pointwise; []; _∷_)
 import Polynomial.Roots R as Roots
 
 -- The root-bound list is constructed using decidable equality of values.
@@ -69,6 +71,17 @@ private
   selected-roots p q (x ∷ xs) with agrees p q x in eq
   ... | true = diff-root p q x (sound p q x eq) ∷ selected-roots p q xs
   ... | false = selected-roots p q xs
+
+-- Zero difference entails coefficientwise setoid equality, not necessarily
+-- propositional equality of the coefficient representations.
+zero-difference-coefficients : ∀ {d} (p q : Poly d) → Zero (addP p (negP q)) → Pointwise _≈_ (toVec p) (toVec q)
+zero-difference-coefficients (con a) (con b) h = subtract-zero a b h ∷ []
+zero-difference-coefficients (a ▹ p) (b ▹ q) (h , rest) =
+  subtract-zero a b h ∷ zero-difference-coefficients p q rest
+
+coefficient-apart-nonzero : ∀ {d} (p q : Poly d) →
+  (Pointwise _≈_ (toVec p) (toVec q) → ⊥) → Zero (addP p (negP q)) → ⊥
+coefficient-apart-nonzero p q apart h = apart (zero-difference-coefficients p q h)
 
 -- Explicit nonzero difference avoids identifying propositional and
 -- coefficientwise equality in a setoid-valued polynomial representation.
