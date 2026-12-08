@@ -11,8 +11,8 @@
 --     distinct nodes, the constraints hold iff p₁p₂ − p₃ = Z·q for some q
 --     of degree ≤ n (as functions).
 --   * `complete`: with that q, v = p₁(r) passes at every r.
---   * `accepts-root`: passing at r makes r a root of the discrepancy
---     D = p₁p₂ − p₃ − Z·q, which has degree ≤ m + n.
+--   * `accepts-root`, `root-accepts`: some v passes at r iff r is a root
+--     of the discrepancy D = p₁p₂ − p₃ − Z·q, which has degree ≤ m + n.
 --   * `violated-nonzero`: if a constraint fails at some node, D has a
 --     nonzero coefficient, for every q.
 --   * `accepting-bound`: then at most m + n distinct challenges pass.
@@ -92,6 +92,10 @@ module Constraints {a b e n} (xs : List Carrier) (p₁ : Poly a) (p₂ : Poly b)
   accepts-root : ∀ q r v → Accepts q r v → eval (discrepancy q) r ≈ 0#
   accepts-root q r v (v≈ , check) = trans (discrepancy-eval q r)
     (trans (+-cong (+-cong (*-cong v≈ refl) refl) refl) check)
+
+  -- Conversely, at a root of D the true value passes.
+  root-accepts : ∀ q r → eval (discrepancy q) r ≈ 0# → Accepts q r (eval p₁ r)
+  root-accepts q r root = refl , trans (sym (discrepancy-eval q r)) root
 
   -- A failed constraint at a node makes D nonzero, whatever q is.
   violated-nonzero : Any (λ x → Holds x → ⊥) xs → ∀ q → Zero (discrepancy q) → ⊥
