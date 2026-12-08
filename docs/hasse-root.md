@@ -9,6 +9,7 @@ commutative ring, synthetic division gives
 
 `Polynomial.HasseRoot.root-factor` uses the existing synthetic quotient to
 show that `p(r) = 0` exactly when `p(x) = (x-r)q(x)` for every `x`. The
+`factor-zero` also accepts an arbitrary quotient length. The
 result is stated as equality of evaluations; it does not assert coefficient
 equality from equality of functions over a finite ring. Higher multiplicities
 and the Hasse product rule need additional lemmas.
