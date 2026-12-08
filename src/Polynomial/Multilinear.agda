@@ -10,6 +10,9 @@
 --     in the table w;
 --   * `mle-indicator`: the table that is c at b and 0 elsewhere has
 --     MLE c·χ_b(r).
+--   * `χ-ones`, `χ-flip`: at the all-ones vertex χ(r) = Πᵢ rᵢ, and
+--     flipping coordinate i multiplies it by (uᵢ − 1) when rᵢuᵢ = 1
+--     (the star placement of SmallWood+, ePrint 2026/2880, Lemma 2).
 -- Together these give MLE(w)(r) = Σ_b χ_b(r)·w(b) for finitely many
 -- nonzero entries. Any commutative ring suffices.
 -- Reference: Thaler, *Proofs, Arguments, and Zero-Knowledge*, §3.5
@@ -21,7 +24,9 @@ module Polynomial.Multilinear {c ℓ} (R : CommutativeRing c ℓ) where
 open CommutativeRing R
 open import Data.Bool.Base using (Bool; true; false; if_then_else_)
 open import Data.Nat.Base using (ℕ; zero; suc)
-open import Data.Vec.Base using (Vec; []; _∷_; map)
+open import Data.Vec.Base using (Vec; []; _∷_; map; lookup)
+open import Data.Fin.Base using (Fin)
+import Data.Fin.Base as Fin
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Algebra.Solver.Ring.NaturalCoefficients.Default commutativeSemiring using (solve; _:+_; _:*_; _:=_)
 import Algebra.Properties.Ring ring as RingP
@@ -132,3 +137,34 @@ mle-indicator (true ∷ b) a (r ∷ rs) = begin
   (1# - r) * 0# + r * (a * χ b rs)  ≈⟨ drop-left (1# - r) r _ ⟩
   r * (a * χ b rs)                  ≈⟨ Mul.x∙yz≈y∙xz r a (χ b rs) ⟩
   a * (r * χ b rs) ∎
+
+-- The all-ones vertex and its single-coordinate flips (a star).
+ones : ∀ {n} → Vec Bool n
+ones {zero} = []
+ones {suc n} = true ∷ ones
+
+flip : ∀ {n} → Fin n → Vec Bool n
+flip {suc n} Fin.zero = false ∷ ones
+flip {suc n} (Fin.suc i) = true ∷ flip i
+
+product : ∀ {n} → Vec Carrier n → Carrier
+product [] = 1#
+product (r ∷ rs) = r * product rs
+
+-- χ_ones(r) = Πᵢ rᵢ.
+χ-ones : ∀ {n} (rs : Vec Carrier n) → χ ones rs ≈ product rs
+χ-ones [] = refl
+χ-ones (r ∷ rs) = *-cong refl (χ-ones rs)
+
+-- If rᵢuᵢ = 1, then χ_{flip i}(r) = χ_ones(r)·(uᵢ − 1).
+χ-flip : ∀ {n} (i : Fin n) (rs : Vec Carrier n) u → lookup rs i * u ≈ 1# →
+  χ (flip i) rs ≈ χ ones rs * (u - 1#)
+χ-flip Fin.zero (r ∷ rs) u ru = begin
+  (1# - r) * χ ones rs                ≈⟨ *-cong (sym step) refl ⟩
+  (r * (u - 1#)) * χ ones rs          ≈⟨ Mul.xy∙z≈xz∙y r (u - 1#) (χ ones rs) ⟩
+  (r * χ ones rs) * (u - 1#) ∎
+  where
+  -- r(u − 1) = ru − r = 1 − r.
+  step : r * (u - 1#) ≈ 1# - r
+  step = trans (distribˡ r u (- 1#)) (+-cong ru (trans (sym (RingP.-‿distribʳ-* r 1#)) (-‿cong (*-identityʳ r))))
+χ-flip (Fin.suc i) (r ∷ rs) u ru = trans (*-cong refl (χ-flip i rs u ru)) (sym (*-assoc r (χ ones rs) (u - 1#)))
