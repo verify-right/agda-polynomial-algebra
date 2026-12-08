@@ -1,0 +1,134 @@
+{-# OPTIONS --safe --cubical-compatible #-}
+-- Multilinear extensions of tables on the Boolean cube.
+--
+-- A table w : {0,1}^ℓ → R has the multilinear extension
+--   MLE(w)(r₁, …, r_ℓ) = (1 − r₁)·MLE(w(0, ·))(r₂, …) + r₁·MLE(w(1, ·))(r₂, …)
+-- (`mle`), and the Boolean basis polynomial
+--   χ_b(r) = Πᵢ (if bᵢ then rᵢ else 1 − rᵢ)                       (`χ`).
+--   * `mle-vertex`: MLE(w)(b) = w(b) at Boolean points;
+--   * `mle-+`, `mle-scale`, `mle-zero`, `mle-cong`: MLE(w)(r) is R-linear
+--     in the table w;
+--   * `mle-indicator`: the table that is c at b and 0 elsewhere has
+--     MLE c·χ_b(r).
+-- Together these give MLE(w)(r) = Σ_b χ_b(r)·w(b) for finitely many
+-- nonzero entries. Any commutative ring suffices.
+-- Reference: Thaler, *Proofs, Arguments, and Zero-Knowledge*, §3.5
+-- (Lemma 3.8, multilinear extensions and the basis χ_w),
+-- https://people.cs.georgetown.edu/jthaler/ProofsArgsAndZK.pdf
+open import Algebra.Bundles using (CommutativeRing)
+module Polynomial.Multilinear {c ℓ} (R : CommutativeRing c ℓ) where
+
+open CommutativeRing R
+open import Data.Bool.Base using (Bool; true; false; if_then_else_)
+open import Data.Nat.Base using (ℕ; zero; suc)
+open import Data.Vec.Base using (Vec; []; _∷_; map)
+open import Relation.Binary.Reasoning.Setoid setoid
+open import Algebra.Solver.Ring.NaturalCoefficients.Default commutativeSemiring using (solve; _:+_; _:*_; _:=_)
+import Algebra.Properties.Ring ring as RingP
+import Algebra.Properties.CommutativeSemigroup *-commutativeSemigroup as Mul
+
+-- A table on the Boolean cube.
+Table : ℕ → Set c
+Table n = Vec Bool n → Carrier
+
+mle : ∀ {n} → Table n → Vec Carrier n → Carrier
+mle {zero} w [] = w []
+mle {suc n} w (r ∷ rs) = (1# - r) * mle (λ b → w (false ∷ b)) rs + r * mle (λ b → w (true ∷ b)) rs
+
+χ : ∀ {n} → Vec Bool n → Vec Carrier n → Carrier
+χ [] [] = 1#
+χ (false ∷ b) (r ∷ rs) = (1# - r) * χ b rs
+χ (true ∷ b) (r ∷ rs) = r * χ b rs
+
+-- Boolean points as field elements.
+embed : ∀ {n} → Vec Bool n → Vec Carrier n
+embed = map (λ b → if b then 1# else 0#)
+
+-- The table that is c at b and 0 elsewhere.
+indicator : ∀ {n} → Vec Bool n → Carrier → Table n
+indicator [] a [] = a
+indicator (false ∷ b) a (false ∷ y) = indicator b a y
+indicator (false ∷ b) a (true ∷ y) = 0#
+indicator (true ∷ b) a (false ∷ y) = 0#
+indicator (true ∷ b) a (true ∷ y) = indicator b a y
+
+mle-cong : ∀ {n} {w w′ : Table n} → (∀ b → w b ≈ w′ b) → ∀ rs → mle w rs ≈ mle w′ rs
+mle-cong {zero} e [] = e []
+mle-cong {suc n} e (r ∷ rs) = +-cong (*-cong refl (mle-cong (λ b → e (false ∷ b)) rs))
+                                     (*-cong refl (mle-cong (λ b → e (true ∷ b)) rs))
+
+mle-zero : ∀ {n} (rs : Vec Carrier n) → mle (λ _ → 0#) rs ≈ 0#
+mle-zero [] = refl
+mle-zero (r ∷ rs) = trans (+-cong (trans (*-cong refl (mle-zero rs)) (zeroʳ _))
+                                  (trans (*-cong refl (mle-zero rs)) (zeroʳ _))) (+-identityʳ 0#)
+
+mle-+ : ∀ {n} (w w′ : Table n) rs → mle (λ b → w b + w′ b) rs ≈ mle w rs + mle w′ rs
+mle-+ w w′ [] = refl
+mle-+ w w′ (r ∷ rs) = begin
+  (1# - r) * mle (λ b → w (false ∷ b) + w′ (false ∷ b)) rs + r * mle (λ b → w (true ∷ b) + w′ (true ∷ b)) rs
+    ≈⟨ +-cong (*-cong refl (mle-+ _ _ rs)) (*-cong refl (mle-+ _ _ rs)) ⟩
+  (1# - r) * (u₀ + v₀) + r * (u₁ + v₁)
+    ≈⟨ solve 6 (λ s r u₀ v₀ u₁ v₁ → s :* (u₀ :+ v₀) :+ r :* (u₁ :+ v₁) :=
+                 (s :* u₀ :+ r :* u₁) :+ (s :* v₀ :+ r :* v₁)) refl (1# - r) r u₀ v₀ u₁ v₁ ⟩
+  ((1# - r) * u₀ + r * u₁) + ((1# - r) * v₀ + r * v₁) ∎
+  where
+  u₀ = mle (λ b → w (false ∷ b)) rs
+  u₁ = mle (λ b → w (true ∷ b)) rs
+  v₀ = mle (λ b → w′ (false ∷ b)) rs
+  v₁ = mle (λ b → w′ (true ∷ b)) rs
+
+mle-scale : ∀ {n} a (w : Table n) rs → mle (λ b → a * w b) rs ≈ a * mle w rs
+mle-scale a w [] = refl
+mle-scale a w (r ∷ rs) = begin
+  (1# - r) * mle (λ b → a * w (false ∷ b)) rs + r * mle (λ b → a * w (true ∷ b)) rs
+    ≈⟨ +-cong (*-cong refl (mle-scale a _ rs)) (*-cong refl (mle-scale a _ rs)) ⟩
+  (1# - r) * (a * u₀) + r * (a * u₁)
+    ≈⟨ solve 5 (λ s r a u₀ u₁ → s :* (a :* u₀) :+ r :* (a :* u₁) := a :* (s :* u₀ :+ r :* u₁)) refl (1# - r) r a u₀ u₁ ⟩
+  a * ((1# - r) * u₀ + r * u₁) ∎
+  where
+  u₀ = mle (λ b → w (false ∷ b)) rs
+  u₁ = mle (λ b → w (true ∷ b)) rs
+
+private
+  one-minus-one : 1# - 1# ≈ 0#
+  one-minus-one = -‿inverseʳ 1#
+
+  one-minus-zero : 1# - 0# ≈ 1#
+  one-minus-zero = trans (+-cong refl RingP.-0#≈0#) (+-identityʳ 1#)
+
+  -- s·0 + t·y ≈ t·y and s·x + t·0 ≈ s·x.
+  drop-left : ∀ s t y → s * 0# + t * y ≈ t * y
+  drop-left s t y = trans (+-cong (zeroʳ s) refl) (+-identityˡ _)
+
+  drop-right : ∀ s t x → s * x + t * 0# ≈ s * x
+  drop-right s t x = trans (+-cong refl (zeroʳ t)) (+-identityʳ _)
+
+-- MLE(w) agrees with w on the Boolean cube.
+mle-vertex : ∀ {n} (w : Table n) b → mle w (embed b) ≈ w b
+mle-vertex w [] = refl
+mle-vertex w (false ∷ b) = begin
+  (1# - 0#) * mle (λ y → w (false ∷ y)) (embed b) + 0# * mle (λ y → w (true ∷ y)) (embed b)
+    ≈⟨ +-cong (*-cong one-minus-zero (mle-vertex _ b)) (zeroˡ _) ⟩
+  1# * w (false ∷ b) + 0#  ≈⟨ trans (+-identityʳ _) (*-identityˡ _) ⟩
+  w (false ∷ b) ∎
+mle-vertex w (true ∷ b) = begin
+  (1# - 1#) * mle (λ y → w (false ∷ y)) (embed b) + 1# * mle (λ y → w (true ∷ y)) (embed b)
+    ≈⟨ +-cong (trans (*-cong one-minus-one refl) (zeroˡ _)) (*-cong refl (mle-vertex _ b)) ⟩
+  0# + 1# * w (true ∷ b)  ≈⟨ trans (+-identityˡ _) (*-identityˡ _) ⟩
+  w (true ∷ b) ∎
+
+-- The indicator table of b with value a has MLE a·χ_b.
+mle-indicator : ∀ {n} (b : Vec Bool n) a rs → mle (indicator b a) rs ≈ a * χ b rs
+mle-indicator [] a [] = sym (*-identityʳ a)
+mle-indicator (false ∷ b) a (r ∷ rs) = begin
+  (1# - r) * mle (indicator b a) rs + r * mle (λ _ → 0#) rs
+    ≈⟨ +-cong (*-cong refl (mle-indicator b a rs)) (*-cong refl (mle-zero rs)) ⟩
+  (1# - r) * (a * χ b rs) + r * 0#  ≈⟨ drop-right _ r _ ⟩
+  (1# - r) * (a * χ b rs)           ≈⟨ Mul.x∙yz≈y∙xz (1# - r) a (χ b rs) ⟩
+  a * ((1# - r) * χ b rs) ∎
+mle-indicator (true ∷ b) a (r ∷ rs) = begin
+  (1# - r) * mle (λ _ → 0#) rs + r * mle (indicator b a) rs
+    ≈⟨ +-cong (*-cong refl (mle-zero rs)) (*-cong refl (mle-indicator b a rs)) ⟩
+  (1# - r) * 0# + r * (a * χ b rs)  ≈⟨ drop-left (1# - r) r _ ⟩
+  r * (a * χ b rs)                  ≈⟨ Mul.x∙yz≈y∙xz r a (χ b rs) ⟩
+  a * (r * χ b rs) ∎
