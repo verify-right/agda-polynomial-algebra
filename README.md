@@ -1,8 +1,17 @@
 # Polynomial algebra in Agda
 
-[Tutorials](TUTORIALS.md) · [Decisions](docs/decisions.md)
+[Tutorials](TUTORIALS.md)
 
 Constructive univariate polynomial algebra over the commutative rings of the Agda standard library.
+
+## Status
+
+Up to date, AI created research progress is on [develop](../../tree/develop) branch. [AI friendly summary](../../tree/develop/README.md).
+Human review version is on [main](../../tree/main). It takes time :)
+
+Results are mined from large AI generated proofs (including FLT, GRH, 
+
+# AI consumable summary
 
 A polynomial of degree below `n` is its coefficient vector `Vec Carrier n`, lowest degree first. Trailing zeros are kept, so `_≈ᵖ_` compares coefficients, not polynomial functions.
 
