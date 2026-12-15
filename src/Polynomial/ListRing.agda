@@ -20,7 +20,7 @@ open import Data.List.Base using (List; []; _∷_; map; length)
 open import Data.Integer.Base using (+_)
 open CommutativeRing R using (Carrier; _≈_; _+_; _*_; -_; 0#; 1#; refl; sym; trans; +-identityˡ; +-identityʳ; zeroˡ; zeroʳ)
   renaming (+-cong to +ᴿ-cong; *-cong to *ᴿ-cong; -‿cong to -ᴿ-cong)
-module R = CommutativeRing R
+private module R = CommutativeRing R
 open import Polynomial.IntegerSolver R using (solve; _:=_; _:+_; _:*_; :-_; con)
 
 private

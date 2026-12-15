@@ -9,7 +9,8 @@ module Polynomial.ListTaylor.Propositional {A : Set}
 
 open import Algebra.Bundles using (CommutativeRing)
 
-Ring : CommutativeRing _ _
-Ring = record { isCommutativeRing = isRing }
+private
+  Ring : CommutativeRing _ _
+  Ring = record { isCommutativeRing = isRing }
 
 open import Polynomial.ListTaylor Ring public
