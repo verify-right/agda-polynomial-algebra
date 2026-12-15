@@ -1,5 +1,5 @@
 {-# OPTIONS --safe --without-K #-}
--- Divisibility d ∣ x (x = d·q) and finite sums Σ_{i<k} f i in a commutative ring, with the lemmas used for ghost components:
+-- Divisibility d ∣ x (x = d·q) and finite sums ∑_{i<k} f i in a commutative ring, with the lemmas used for ghost components:
 -- divisibility is closed under sums, differences, multiples and ≈; sums are additive, scale, respect pointwise ≈ and
 -- commute with a ring homomorphism.
 open import Algebra.Bundles using (CommutativeRing)
@@ -38,39 +38,39 @@ open import Polynomial.GhostLift A using (_∣ᴬ_) public
 ∣-self : ∀ d x → d ∣ᴬ (d * x)
 ∣-self d x = x , refl
 
--- Σ_{i<k} f i.
-Σ : ℕ → (ℕ → Carrier) → Carrier
-Σ zero f = 0#
-Σ (suc k) f = Σ k f + f k
+-- ∑_{i<k} f i.
+∑ : ℕ → (ℕ → Carrier) → Carrier
+∑ zero f = 0#
+∑ (suc k) f = ∑ k f + f k
 
-Σ-cong : ∀ k {f g} → (∀ i → i ℕ.< k → f i ≈ g i) → Σ k f ≈ Σ k g
-Σ-cong zero h = refl
-Σ-cong (suc k) h = +-cong (Σ-cong k (λ i i<k → h i (ℕ.s≤s (Data.Nat.Properties.<⇒≤ i<k)))) (h k (Data.Nat.Properties.n<1+n k))
+∑-cong : ∀ k {f g} → (∀ i → i ℕ.< k → f i ≈ g i) → ∑ k f ≈ ∑ k g
+∑-cong zero h = refl
+∑-cong (suc k) h = +-cong (∑-cong k (λ i i<k → h i (ℕ.s≤s (Data.Nat.Properties.<⇒≤ i<k)))) (h k (Data.Nat.Properties.n<1+n k))
   where import Data.Nat.Properties
 
-Σ-add : ∀ k f g → Σ k (λ i → f i + g i) ≈ Σ k f + Σ k g
-Σ-add zero f g = sym (+-identityˡ 0#)
-Σ-add (suc k) f g = trans (+-cong (Σ-add k f g) refl) (solve 4 (λ a b u v → (a :+ b) :+ (u :+ v) := (a :+ u) :+ (b :+ v)) refl (Σ k f) (Σ k g) (f k) (g k))
+∑-add : ∀ k f g → ∑ k (λ i → f i + g i) ≈ ∑ k f + ∑ k g
+∑-add zero f g = sym (+-identityˡ 0#)
+∑-add (suc k) f g = trans (+-cong (∑-add k f g) refl) (solve 4 (λ a b u v → (a :+ b) :+ (u :+ v) := (a :+ u) :+ (b :+ v)) refl (∑ k f) (∑ k g) (f k) (g k))
 
-Σ-neg : ∀ k f → Σ k (λ i → - f i) ≈ - Σ k f
-Σ-neg zero f = solve 0 (con (+ 0) := :- con (+ 0)) refl
-Σ-neg (suc k) f = trans (+-cong (Σ-neg k f) refl) (solve 2 (λ a b → :- a :+ :- b := :- (a :+ b)) refl (Σ k f) (f k))
+∑-neg : ∀ k f → ∑ k (λ i → - f i) ≈ - ∑ k f
+∑-neg zero f = solve 0 (con (+ 0) := :- con (+ 0)) refl
+∑-neg (suc k) f = trans (+-cong (∑-neg k f) refl) (solve 2 (λ a b → :- a :+ :- b := :- (a :+ b)) refl (∑ k f) (f k))
 
-Σ-sub : ∀ k f g → Σ k f - Σ k g ≈ Σ k (λ i → f i - g i)
-Σ-sub k f g = trans (+-cong refl (sym (Σ-neg k g))) (sym (Σ-add k f (λ i → - g i)))
+∑-sub : ∀ k f g → ∑ k f - ∑ k g ≈ ∑ k (λ i → f i - g i)
+∑-sub k f g = trans (+-cong refl (sym (∑-neg k g))) (sym (∑-add k f (λ i → - g i)))
 
-Σ-scale : ∀ k c f → c * Σ k f ≈ Σ k (λ i → c * f i)
-Σ-scale zero c f = zeroʳ c
-Σ-scale (suc k) c f = trans (distribˡ c (Σ k f) (f k)) (+-cong (Σ-scale k c f) refl)
+∑-scale : ∀ k c f → c * ∑ k f ≈ ∑ k (λ i → c * f i)
+∑-scale zero c f = zeroʳ c
+∑-scale (suc k) c f = trans (distribˡ c (∑ k f) (f k)) (+-cong (∑-scale k c f) refl)
 
-∣-Σ : ∀ k d f → (∀ i → i ℕ.< k → d ∣ᴬ f i) → d ∣ᴬ Σ k f
-∣-Σ zero d f h = ∣-zero d
-∣-Σ (suc k) d f h = ∣-add (∣-Σ k d f (λ i i<k → h i (ℕ.s≤s (Data.Nat.Properties.<⇒≤ i<k)))) (h k (Data.Nat.Properties.n<1+n k))
+∣-∑ : ∀ k d f → (∀ i → i ℕ.< k → d ∣ᴬ f i) → d ∣ᴬ ∑ k f
+∣-∑ zero d f h = ∣-zero d
+∣-∑ (suc k) d f h = ∣-add (∣-∑ k d f (λ i i<k → h i (ℕ.s≤s (Data.Nat.Properties.<⇒≤ i<k)))) (h k (Data.Nat.Properties.n<1+n k))
   where import Data.Nat.Properties
 
--- A ring homomorphism σ : A → A commutes with Σ.
+-- A ring homomorphism σ : A → A commutes with ∑.
 module _ (σ : Carrier → Carrier) (σ-hom : IsRingHomomorphism rawRing rawRing σ) where
   private module H = IsRingHomomorphism σ-hom
-  Σ-hom : ∀ k f → σ (Σ k f) ≈ Σ k (λ i → σ (f i))
-  Σ-hom zero f = H.0#-homo
-  Σ-hom (suc k) f = trans (H.+-homo (Σ k f) (f k)) (+-cong (Σ-hom k f) refl)
+  ∑-hom : ∀ k f → σ (∑ k f) ≈ ∑ k (λ i → σ (f i))
+  ∑-hom zero f = H.0#-homo
+  ∑-hom (suc k) f = trans (H.+-homo (∑ k f) (f k)) (+-cong (∑-hom k f) refl)
