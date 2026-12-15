@@ -227,3 +227,47 @@ module WithFrobenius (frob : ∀ a → (N n) ∣ᴬ (σ a - a ^ p)) where
     -- Dwork sufficiency: the constructed coordinates have ghost components z.
     dwork-construct : ∀ m → ghost m coordinate ≈ z m
     dwork-construct m = trans (ghost-ext m coordinate (proj₁ (build m)) (λ i i≤m → lift≡ (≡.sym (stable m i i≤m)))) (proj₂ (build m) m NP.≤-refl)
+
+  ------------------------------------------------------------------------
+  -- Uniqueness (needs cancellation of p) and the criterion.
+
+  module Unique (cancel : ∀ x y → N n * x ≈ N n * y → x ≈ y) where
+
+    assocN : ∀ k x → N n ^ suc k * x ≈ N n * (N n ^ k * x)
+    assocN k x = *-assoc (N n) (N n ^ k) x
+
+    cancel-pow : ∀ k x y → N n ^ k * x ≈ N n ^ k * y → x ≈ y
+    cancel-pow zero x y e = trans (sym (*-identityˡ x)) (trans e (*-identityˡ y))
+    cancel-pow (suc k) x y e = cancel-pow k x y (cancel _ _ (trans (sym (assocN k x)) (trans e (assocN k y))))
+
+    -- Ghost components determine the coordinates.
+    ghost-injective : ∀ x y → (∀ m → ghost m x ≈ ghost m y) → ∀ i → x i ≈ y i
+    ghost-injective x y h i = go i i NP.≤-refl
+      where
+      go : ∀ m i → i ≤ m → x i ≈ y i
+      go zero i i≤0 = ≡.subst (λ t → x t ≈ y t) (≡.sym (NP.n≤0⇒n≡0 i≤0))
+        (trans (sym (ghost-zero x)) (trans (h 0) (ghost-zero y)))
+      go (suc m) i i≤ with NP.m≤n⇒m<n∨m≡n i≤
+      ... | inj₁ i<sm = go m i (NP.≤-pred i<sm)
+      ... | inj₂ ≡.refl = cancel-pow (suc m) _ _ (+-cancelˡ-≈ (Sg m y) top)
+        where
+        Sxy : Sg m x ≈ Sg m y
+        Sxy = S-ext m x y (λ j j≤m → go m j j≤m)
+        gx : ghost (suc m) x ≈ Sg m x + N n ^ suc m * x (suc m)
+        gx = +-cong refl (top-term m x)
+        gy : ghost (suc m) y ≈ Sg m y + N n ^ suc m * y (suc m)
+        gy = +-cong refl (top-term m y)
+        top : Sg m y + N n ^ suc m * x (suc m) ≈ Sg m y + N n ^ suc m * y (suc m)
+        top = trans (+-cong (sym Sxy) refl) (trans (sym gx) (trans (h (suc m)) gy))
+        +-cancelˡ-≈ : ∀ a {b c} → a + b ≈ a + c → b ≈ c
+        +-cancelˡ-≈ a {b} {c} e = trans (sym (r a b)) (trans (+-cong e refl) (r a c))
+          where r : ∀ a b → (a + b) - a ≈ b
+                r a b = solve 2 (λ a b → (a :+ b) :+ :- a := b) refl a b
+
+  -- The criterion: z is the sequence of ghost components of some coordinates iff Dwork z.
+  dwork-necessary′ : ∀ z → (Σ (ℕ → Carrier) (λ x → ∀ m → ghost m x ≈ z m)) → Dwork z
+  dwork-necessary′ z (x , hx) g = ∣-cong
+    (+-cong (hx (suc g)) (-‿cong (H.⟦⟧-cong (hx g)))) (dwork-necessary x g)
+
+  dwork-complete : ∀ z → Dwork z → Σ (ℕ → Carrier) (λ x → ∀ m → ghost m x ≈ z m)
+  dwork-complete z dz = Construct.coordinate z dz , Construct.dwork-construct z dz
