@@ -22,6 +22,9 @@ import Data.Nat.Properties as NP
 open import Data.Integer.Base using (+_)
 open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
 import Relation.Binary.PropositionalEquality as ≡
+open import Data.Empty using (⊥-elim)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Relation.Nullary using (yes; no)
 open CommutativeRing A
 open import Algebra.Properties.Semiring.Mult semiring using (_×_; ×-homo-+)
 open import Algebra.Properties.Semiring.Exp semiring using (_^_; ^-cong; ^-homo-*; ^-assocʳ)
@@ -126,3 +129,101 @@ module WithFrobenius (frob : ∀ a → (N n) ∣ᴬ (σ a - a ^ p)) where
     eq : (Sg g x - σ (ghost g x)) + N n ^ suc g * x (suc g) ≈ ghost (suc g) x - σ (ghost g x)
     eq = trans (solve 3 (λ s w t → (s :+ :- w) :+ t := (s :+ t) :+ :- w) refl (Sg g x) (σ (ghost g x)) (N n ^ suc g * x (suc g)))
            (+-cong (+-cong refl (sym (top-term g x))) refl)
+
+  ------------------------------------------------------------------------
+  -- Ghost components depend only on the coordinates they involve.
+
+  ghost-ext : ∀ m x y → (∀ i → i ≤ m → x i ≈ y i) → ghost m x ≈ ghost m y
+  ghost-ext m x y h = ∑-cong (suc m) (λ i i<sm → *-cong refl (^-cong {x i} {y i} {p ^ⁿ (m ∸ i)} {p ^ⁿ (m ∸ i)} (h i (NP.≤-pred i<sm)) ≡.refl))
+
+  S-ext : ∀ g x y → (∀ i → i ≤ g → x i ≈ y i) → Sg g x ≈ Sg g y
+  S-ext g x y h = ∑-cong (suc g) (λ i i<sg → *-cong refl (^-cong {x i} {y i} {p ^ⁿ (suc g ∸ i)} {p ^ⁿ (suc g ∸ i)} (h i (NP.≤-pred i<sg)) ≡.refl))
+
+  -- Updating one coordinate.
+  upd : (ℕ → Carrier) → ℕ → Carrier → ℕ → Carrier
+  upd x k v i with i NP.≟ k
+  ... | yes _ = v
+  ... | no _ = x i
+
+  upd-hit : ∀ x k v → upd x k v k ≡.≡ v
+  upd-hit x k v with k NP.≟ k
+  ... | yes _ = ≡.refl
+  ... | no ne = ⊥-elim (ne ≡.refl)
+
+  upd-miss : ∀ x k v i → i <ₙ k → upd x k v i ≡.≡ x i
+  upd-miss x k v i i<k with i NP.≟ k
+  ... | yes e = ⊥-elim (NP.<⇒≢ i<k e)
+  ... | no _ = ≡.refl
+
+  lift≡ : ∀ {a b} → a ≡.≡ b → a ≈ b
+  lift≡ ≡.refl = refl
+
+  ghost-upd-low : ∀ h x v m → m ≤ h → ghost m (upd x (suc h) v) ≈ ghost m x
+  ghost-upd-low h x v m m≤h = ghost-ext m (upd x (suc h) v) x (λ i i≤m → lift≡ (upd-miss x (suc h) v i (ℕ.s≤s (NP.≤-trans i≤m m≤h))))
+
+  ghost-upd-top : ∀ h x v → ghost (suc h) (upd x (suc h) v) ≈ Sg h x + N n ^ suc h * v
+  ghost-upd-top h x v = trans (+-cong (S-ext h (upd x (suc h) v) x (λ i i≤h → lift≡ (upd-miss x (suc h) v i (ℕ.s≤s i≤h)))) (top-term h (upd x (suc h) v)))
+    (+-cong refl (*-cong refl (lift≡ (upd-hit x (suc h) v))))
+
+  -- Dwork's congruences for z.
+  Dwork : (ℕ → Carrier) → Set _
+  Dwork z = ∀ h → (N n ^ suc h) ∣ᴬ (z (suc h) - σ (z h))
+
+  next-inv : ∀ (z : ℕ → Carrier) h x v → (∀ m → m ≤ h → ghost m x ≈ z m) → z (suc h) - Sg h x ≈ N n ^ suc h * v →
+    ∀ m → m ≤ suc h → ghost m (upd x (suc h) v) ≈ z m
+  next-inv z h x v inv eq m m≤ = go (NP.m≤n⇒m<n∨m≡n m≤)
+    where
+    go : m <ₙ suc h ⊎ m ≡.≡ suc h → ghost m (upd x (suc h) v) ≈ z m
+    go (inj₁ m<sh) = trans (ghost-upd-low h x v m (NP.≤-pred m<sh)) (inv m (NP.≤-pred m<sh))
+    go (inj₂ ≡.refl) = trans (ghost-upd-top h x v) (trans (+-cong refl (sym eq))
+      (solve 2 (λ s zz → s :+ (zz :+ :- s) := zz) refl (Sg h x) (z (suc h))))
+
+  ------------------------------------------------------------------------
+  -- Sufficiency: construction of the coordinates by exact division.
+
+  module Construct (z : ℕ → Carrier) (dz : Dwork z) where
+
+    Inv : ℕ → (ℕ → Carrier) → Set _
+    Inv h x = ∀ m → m ≤ h → ghost m x ≈ z m
+
+    -- z_(h+1) − S_h(x) is divisible by p^(h+1) when w_h(x) = z_h.
+    exact : ∀ h x → Inv h x → (N n ^ suc h) ∣ᴬ (z (suc h) - Sg h x)
+    exact h x inv = ∣-cong (sym eq) (∣-add (∣-sub (dz h) (shift-div h x)) (∣-cong (sym uw) (∣-zero (N n ^ suc h))))
+      where
+      u = σ (z h)
+      w = σ (ghost h x)
+      uw : u - w ≈ 0#
+      uw = trans (+-cong (H.⟦⟧-cong (sym (inv h NP.≤-refl))) refl) (solve 1 (λ a → a :+ :- a := con (+ 0)) refl w)
+      eq : z (suc h) - Sg h x ≈ ((z (suc h) - u) - (Sg h x - w)) + (u - w)
+      eq = solve 4 (λ z′ s u w → z′ :+ :- s := ((z′ :+ :- u) :+ :- (s :+ :- w)) :+ (u :+ :- w)) refl (z (suc h)) (Sg h x) u w
+
+    abstract
+      quot : ∀ h x → Inv h x → Σ Carrier (λ v → z (suc h) - Sg h x ≈ N n ^ suc h * v)
+      quot h x inv = exact h x inv
+
+    Stage : ℕ → Set _
+    Stage h = Σ (ℕ → Carrier) (Inv h)
+
+    base : Stage 0
+    base = (λ _ → z 0) , λ m m≤0 → ≡.subst (λ t → ghost t (λ _ → z 0) ≈ z t) (≡.sym (NP.n≤0⇒n≡0 m≤0)) (ghost-zero (λ _ → z 0))
+
+    next : ∀ h → Stage h → Stage (suc h)
+    next h s = upd (proj₁ s) (suc h) (proj₁ (quot h (proj₁ s) (proj₂ s))) ,
+               next-inv z h (proj₁ s) (proj₁ (quot h (proj₁ s) (proj₂ s))) (proj₂ s) (proj₂ (quot h (proj₁ s) (proj₂ s)))
+
+    build : ∀ h → Stage h
+    build zero = base
+    build (suc h) = next h (build h)
+
+    stable : ∀ m i → i ≤ m → proj₁ (build m) i ≡.≡ proj₁ (build i) i
+    stable zero i i≤0 = ≡.subst (λ t → proj₁ base t ≡.≡ proj₁ (build t) t) (≡.sym (NP.n≤0⇒n≡0 i≤0)) ≡.refl
+    stable (suc m) i i≤ with NP.m≤n⇒m<n∨m≡n i≤
+    ... | inj₁ i<sm = ≡.trans (upd-miss (proj₁ (build m)) (suc m) _ i i<sm) (stable m i (NP.≤-pred i<sm))
+    ... | inj₂ ≡.refl = ≡.refl
+
+    coordinate : ℕ → Carrier
+    coordinate i = proj₁ (build i) i
+
+    -- Dwork sufficiency: the constructed coordinates have ghost components z.
+    dwork-construct : ∀ m → ghost m coordinate ≈ z m
+    dwork-construct m = trans (ghost-ext m coordinate (proj₁ (build m)) (λ i i≤m → lift≡ (≡.sym (stable m i i≤m)))) (proj₂ (build m) m NP.≤-refl)
