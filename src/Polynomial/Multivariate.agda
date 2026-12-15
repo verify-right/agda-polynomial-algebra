@@ -79,6 +79,34 @@ module MkHom {c₁ ℓ₁ c₂ ℓ₂} (A : CommutativeRing c₁ ℓ₁) (B : Co
     ; -‿homo = f-neg }
 
 ------------------------------------------------------------------------
+-- Constants form a ring homomorphism R → R[X], hence `embed n : R → Multi R n` is one.
+
+import Polynomial.ListRing as LR
+import Algebra.Morphism.Construct.Composition as Comp
+
+const-hom : ∀ (Q : CommutativeRing c ℓ) → IsRingHomomorphism (CommutativeRing.rawRing Q) (CommutativeRing.rawRing (polyRing Q)) (LR.const Q)
+const-hom Q = M.isRingHom
+  where
+  module Q = CommutativeRing Q
+  module L = LR Q
+  module M = MkHom Q (polyRing Q) (LR.const Q)
+    (λ e → L.cons-cong e L.≈-refl) (λ x y → L.≈-refl)
+    (λ x y → L.≈-trans (L.cons-cong (Q.*-comm x y) L.≈-refl) (L.≈-sym (L.*-const (LR.const Q x) y)))
+    L.≈-refl
+
+embed-hom : ∀ n → IsRingHomomorphism (CommutativeRing.rawRing R) (CommutativeRing.rawRing (Multi n)) (embed n)
+embed-hom zero = record
+  { isSemiringHomomorphism = record
+    { isNearSemiringHomomorphism = record
+      { +-isMonoidHomomorphism = record
+        { isMagmaHomomorphism = record { isRelHomomorphism = record { cong = λ e → e } ; homo = λ x y → CommutativeRing.refl R }
+        ; ε-homo = CommutativeRing.refl R }
+      ; *-homo = λ x y → CommutativeRing.refl R }
+    ; 1#-homo = CommutativeRing.refl R }
+  ; -‿homo = λ x → CommutativeRing.refl R }
+embed-hom (suc n) = Comp.isRingHomomorphism (CommutativeRing.trans (polyRing (Multi n))) (embed-hom n) (const-hom (Multi n))
+
+------------------------------------------------------------------------
 -- Evaluation in a commutative ring S along a ring homomorphism φ : R → S.
 
 module Eval {c′ ℓ′} (S : CommutativeRing c′ ℓ′) (φ : CommutativeRing.Carrier R → CommutativeRing.Carrier S)
@@ -114,3 +142,60 @@ module Eval {c′ ℓ′} (S : CommutativeRing c′ ℓ′) (φ : CommutativeRin
   ev-embed zero a ρ = S.refl
   ev-embed (suc n) a ρ = S.trans (L.evalφ-const (embed n a) (ρ fz)) (ev-embed n a (λ j → ρ (fs j)))
     where module L = Polynomial.ListEval (Multi n) S (λ q → ev n q (λ i → ρ (fs i))) (ev-hom n (λ i → ρ (fs i)))
+
+  -- Uniqueness: a ring homomorphism h out of Multi n that agrees with φ on constants and with ρ on variables is `ev`.
+  uniq : ∀ n (ρ : Fin n → S.Carrier) (h : Poly n → S.Carrier)
+    → IsRingHomomorphism (CommutativeRing.rawRing (Multi n)) S.rawRing h
+    → (∀ a → h (embed n a) S.≈ φ a) → (∀ i → h (var i) S.≈ ρ i)
+    → ∀ p → h p S.≈ ev n p ρ
+  uniq zero ρ h hh hc hv p = hc p
+  uniq (suc n) ρ h hh hc hv p = go p
+    where
+    module Hh = IsRingHomomorphism hh
+    module L = Polynomial.ListEval (Multi n) S (λ q → ev n q (λ i → ρ (fs i))) (ev-hom n (λ i → ρ (fs i)))
+    -- h ∘ const is a homomorphism out of Multi n, agreeing with φ on constants and with ρ ∘ fs on variables.
+    hc′ : IsRingHomomorphism (CommutativeRing.rawRing (Multi n)) S.rawRing (λ q → h (q ∷ []))
+    hc′ = Comp.isRingHomomorphism S.trans (const-hom (Multi n)) hh
+    base : ∀ q → h (q ∷ []) S.≈ ev n q (λ i → ρ (fs i))
+    base = uniq n (λ i → ρ (fs i)) (λ q → h (q ∷ [])) hc′ hc (λ i → hv (fs i))
+    go : ∀ q → h q S.≈ L.evalφ q (ρ fz)
+    go [] = Hh.0#-homo
+    go (a ∷ q) = S.trans (Hh.⟦⟧-cong (cons-decompose′ a q))
+      (S.trans (Hh.+-homo _ _) (S.+-cong (base a) (S.trans (Hh.*-homo _ _) (S.*-cong (hv fz) (go q)))))
+      where cons-decompose′ = Polynomial.ListRing.cons-decompose (Multi n)
+
+------------------------------------------------------------------------
+-- Substitution p(σ₀,…,σ_{n−1}) of polynomials for the variables, and its laws.
+
+module E (m : ℕ) = Eval (Multi m) (embed m) (embed-hom m)
+
+-- Equality in Multi m.
+≈ᵐ : ∀ m → Poly m → Poly m → Set ℓ
+≈ᵐ m = CommutativeRing._≈_ (Multi m)
+
+subst : ∀ n m → Poly n → (Fin n → Poly m) → Poly m
+subst n m p σ = E.ev m n p σ
+
+subst-hom : ∀ n m (σ : Fin n → Poly m) →
+  IsRingHomomorphism (CommutativeRing.rawRing (Multi n)) (CommutativeRing.rawRing (Multi m)) (λ p → subst n m p σ)
+subst-hom n m σ = E.ev-hom m n σ
+
+subst-var : ∀ n m (σ : Fin n → Poly m) (i : Fin n) → ≈ᵐ m (subst n m (var i) σ) (σ i)
+subst-var n m σ i = E.ev-var m i σ
+
+subst-embed : ∀ n m (σ : Fin n → Poly m) a → ≈ᵐ m (subst n m (embed n a) σ) (embed m a)
+subst-embed n m σ a = E.ev-embed m n a σ
+
+-- Substitution is functorial: p(σ)(τ) = p(σ(τ)).
+subst-subst : ∀ n m k (p : Poly n) (σ : Fin n → Poly m) (τ : Fin m → Poly k) →
+  ≈ᵐ k (subst m k (subst n m p σ) τ) (subst n k p (λ i → subst m k (σ i) τ))
+subst-subst n m k p σ τ = E.uniq k n (λ i → subst m k (σ i) τ) h hh hc hv p
+  where
+  h : Poly n → Poly k
+  h q = subst m k (subst n m q σ) τ
+  hh : IsRingHomomorphism (CommutativeRing.rawRing (Multi n)) (CommutativeRing.rawRing (Multi k)) h
+  hh = Comp.isRingHomomorphism (CommutativeRing.trans (Multi k)) (subst-hom n m σ) (subst-hom m k τ)
+  hc : ∀ a → ≈ᵐ k (h (embed n a)) (embed k a)
+  hc a = CommutativeRing.trans (Multi k) (IsRingHomomorphism.⟦⟧-cong (subst-hom m k τ) (subst-embed n m σ a)) (subst-embed m k τ a)
+  hv : ∀ i → ≈ᵐ k (h (var i)) (subst m k (σ i) τ)
+  hv i = IsRingHomomorphism.⟦⟧-cong (subst-hom m k τ) (subst-var n m σ i)

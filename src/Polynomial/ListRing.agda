@@ -414,6 +414,13 @@ eval-* (a ∷ p) q x = trans (eval-+ (a · q) (0# ∷ p *ₚ q) x)
 eval-const : ∀ a x → eval (const a) x ≈ a
 eval-const a x = trans (+ʳ (zeroʳ x)) (+-identityʳ a)
 
+-- X·p = 0 ∷ p, and a ∷ p = const a + X·p.
+X-shift : ∀ p → X *ₚ p ≈ₚ (0# ∷ p)
+X-shift p = ≈-trans (*-comm X p) (≈-trans (*-shift p (1# ∷ [])) (cons-cong refl (*-identityʳ p)))
+
+cons-decompose : ∀ a p → (a ∷ p) ≈ₚ const a +ₚ X *ₚ p
+cons-decompose a p = ≈-trans (cons-cong (sym (+-identityʳ a)) (≈-refl {p})) (≈-sym (+-cong {const a} {const a} ≈-refl (X-shift p)))
+
 ------------------------------------------------------------------------
 -- A[X] as a commutative ring with equality ≈ₚ.
 
