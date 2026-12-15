@@ -14,6 +14,7 @@ open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin) renaming (zero to fz; suc to fs)
 open import Data.List.Base using (List; []; _∷_)
 open import Polynomial.ListRing using (polyRing)
+import Polynomial.ListEval
 
 Multi : ℕ → CommutativeRing c ℓ
 Multi zero = R
@@ -76,3 +77,40 @@ module MkHom {c₁ ℓ₁ c₂ ℓ₂} (A : CommutativeRing c₁ ℓ₁) (B : Co
         ; *-homo = f-* }
       ; 1#-homo = f-1 }
     ; -‿homo = f-neg }
+
+------------------------------------------------------------------------
+-- Evaluation in a commutative ring S along a ring homomorphism φ : R → S.
+
+module Eval {c′ ℓ′} (S : CommutativeRing c′ ℓ′) (φ : CommutativeRing.Carrier R → CommutativeRing.Carrier S)
+  (φ-hom : IsRingHomomorphism (CommutativeRing.rawRing R) (CommutativeRing.rawRing S) φ) where
+
+  private module S = CommutativeRing S
+
+  -- ev n p ρ = p(ρ), and `ev-hom n ρ` says ρ ↦ ev is a ring homomorphism.
+  ev : ∀ n → Poly n → (Fin n → S.Carrier) → S.Carrier
+  ev-hom : ∀ n (ρ : Fin n → S.Carrier) → IsRingHomomorphism (CommutativeRing.rawRing (Multi n)) S.rawRing (λ p → ev n p ρ)
+
+  ev zero p ρ = φ p
+  ev (suc n) p ρ = evalφ p (ρ fz)
+    where module L = Polynomial.ListEval (Multi n) S (λ q → ev n q (λ i → ρ (fs i))) (ev-hom n (λ i → ρ (fs i)))
+          evalφ = L.evalφ
+
+  ev-hom zero ρ = φ-hom
+  ev-hom (suc n) ρ = mk
+    where
+    module L = Polynomial.ListEval (Multi n) S (λ q → ev n q (λ i → ρ (fs i))) (ev-hom n (λ i → ρ (fs i)))
+    module H = IsRingHomomorphism (ev-hom n (λ i → ρ (fs i)))
+    module M = MkHom (Multi (suc n)) S (λ p → L.evalφ p (ρ fz)) (λ {p} {q} e → L.evalφ-cong (ρ fz) e) (λ p q → L.evalφ-+ p q (ρ fz))
+      (λ p q → L.evalφ-* p q (ρ fz)) (S.trans (L.evalφ-const (CommutativeRing.1# (Multi n)) (ρ fz)) H.1#-homo)
+    mk = M.isRingHom
+
+  ev-var : ∀ {n} (i : Fin n) (ρ : Fin n → S.Carrier) → ev n (var i) ρ S.≈ ρ i
+  ev-var {suc n} fz ρ = L.evalφ-X (ρ fz)
+    where module L = Polynomial.ListEval (Multi n) S (λ q → ev n q (λ i → ρ (fs i))) (ev-hom n (λ i → ρ (fs i)))
+  ev-var {suc n} (fs i) ρ = S.trans (L.evalφ-const (var i) (ρ fz)) (ev-var i (λ j → ρ (fs j)))
+    where module L = Polynomial.ListEval (Multi n) S (λ q → ev n q (λ i → ρ (fs i))) (ev-hom n (λ i → ρ (fs i)))
+
+  ev-embed : ∀ n (a : CommutativeRing.Carrier R) (ρ : Fin n → S.Carrier) → ev n (embed n a) ρ S.≈ φ a
+  ev-embed zero a ρ = S.refl
+  ev-embed (suc n) a ρ = S.trans (L.evalφ-const (embed n a) (ρ fz)) (ev-embed n a (λ j → ρ (fs j)))
+    where module L = Polynomial.ListEval (Multi n) S (λ q → ev n q (λ i → ρ (fs i))) (ev-hom n (λ i → ρ (fs i)))
