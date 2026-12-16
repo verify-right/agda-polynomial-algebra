@@ -98,3 +98,43 @@ SW-assoc u v w i i<K = W3.ghost-injective-upto i _ _ h i (Data.Nat.Properties.�
     (B.trans (B.+-cong B.refl (B.sym (ghost-SW v w m m<K)))
              (B.sym (ghost-SW u (SW v w) m m<K)))))
     where m<K = lt-trans m≤i i<K
+
+------------------------------------------------------------------------
+-- Witt multiplication and distributivity.
+
+PW : (ℕ → B.Carrier) → (ℕ → B.Carrier) → ℕ → B.Carrier
+PW u v i = ev u v (W2.P i)
+
+-- w_m(u ⊠ v) = w_m(u) · w_m(v) for m < K.
+ghost-PW : ∀ u v m → m < K → W3.ghost m (PW u v) B.≈ W3.ghost m u B.* W3.ghost m v
+ghost-PW u v m m<K = B.trans (B.sym (GM.ghost-map u v m W2.P))
+  (B.trans (H.⟦⟧-cong u v (W2.ghost-P m))
+  (B.trans (H.*-homo u v (D2.ghost m W2.X) (D2.ghost m W2.Y))
+  (B.*-cong (B.trans (GM.ghost-map u v m W2.X) (W3.ghost-ext m _ u (λ i i≤m → ev-X u v i (lt-trans i≤m m<K))))
+            (B.trans (GM.ghost-map u v m W2.Y) (W3.ghost-ext m _ v (λ i i≤m → ev-Y u v i (lt-trans i≤m m<K)))))))
+
+-- Witt multiplication distributes over addition (coordinates i < K).
+PW-distrib : ∀ u v w i → i < K → PW w (SW u v) i B.≈ SW (PW w u) (PW w v) i
+PW-distrib u v w i i<K = W3.ghost-injective-upto i _ _ h i (Data.Nat.Properties.≤-refl)
+  where
+  import Data.Nat.Properties
+  h : ∀ m → m ℕ.≤ i → W3.ghost m (PW w (SW u v)) B.≈ W3.ghost m (SW (PW w u) (PW w v))
+  h m m≤i = B.trans (ghost-PW w (SW u v) m m<K)
+    (B.trans (B.*-cong B.refl (ghost-SW u v m m<K))
+    (B.trans (B.distribˡ _ _ _)
+    (B.trans (B.+-cong (B.sym (ghost-PW w u m m<K)) (B.sym (ghost-PW w v m m<K)))
+             (B.sym (ghost-SW (PW w u) (PW w v) m m<K)))))
+    where m<K = lt-trans m≤i i<K
+
+-- Witt multiplication is associative and commutative on coordinates i < K.
+PW-assoc : ∀ u v w i → i < K → PW (PW u v) w i B.≈ PW u (PW v w) i
+PW-assoc u v w i i<K = W3.ghost-injective-upto i _ _ h i (Data.Nat.Properties.≤-refl)
+  where
+  import Data.Nat.Properties
+  h : ∀ m → m ℕ.≤ i → W3.ghost m (PW (PW u v) w) B.≈ W3.ghost m (PW u (PW v w))
+  h m m≤i = B.trans (ghost-PW (PW u v) w m m<K)
+    (B.trans (B.*-cong (ghost-PW u v m m<K) B.refl)
+    (B.trans (B.*-assoc _ _ _)
+    (B.trans (B.*-cong B.refl (B.sym (ghost-PW v w m m<K)))
+             (B.sym (ghost-PW u (PW v w) m m<K)))))
+    where m<K = lt-trans m≤i i<K
