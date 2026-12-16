@@ -35,6 +35,9 @@ module ET = Eval T φ φ-hom
 SWT : (ℕ → T.Carrier) → (ℕ → T.Carrier) → ℕ → T.Carrier
 SWT u v i = ET.ev k2 (W2.S i) (ρT u v)
 
+PWT : (ℕ → T.Carrier) → (ℕ → T.Carrier) → ℕ → T.Carrier
+PWT u v i = ET.ev k2 (W2.P i) (ρT u v)
+
 import Polynomial.WittAssoc K n prime as WA
 import Algebra.Morphism.Construct.Composition as Comp
 
@@ -55,6 +58,13 @@ module Nat (h : B.Carrier → T.Carrier)
       (λ j → Hh.⟦⟧-cong (subst-var k2 k3 (WA.ρ u v) j)) (W2.S i))
     (ET.ev-ρ-cong k2 (ρT (λ j → h (u j)) (λ j → h (v j))) (λ j → h (WA.ρ u v j)) (λ j → T.sym (ρ-nat u v j)) (W2.S i))
 
+  PW-nat : ∀ u v i → h (WA.PW u v i) T.≈ PWT (λ j → h (u j)) (λ j → h (v j)) i
+  PW-nat u v i = T.trans (ET.uniq k2 (λ j → h (WA.ρ u v j)) (λ F → h (WA.ev u v F))
+      (Comp.isRingHomomorphism T.trans (WA.ev-hom u v) h-hom)
+      (λ a → T.trans (Hh.⟦⟧-cong (subst-embed k2 k3 (WA.ρ u v) a)) (h-φ a))
+      (λ j → Hh.⟦⟧-cong (subst-var k2 k3 (WA.ρ u v) j)) (W2.P i))
+    (ET.ev-ρ-cong k2 (ρT (λ j → h (u j)) (λ j → h (v j))) (λ j → h (WA.ρ u v j)) (λ j → T.sym (ρ-nat u v j)) (W2.P i))
+
 ------------------------------------------------------------------------
 -- Dependence on the first K coordinates only.
 
@@ -63,6 +73,14 @@ open import Data.Fin.Properties using (toℕ<n)
 
 SWT-cong : ∀ {u u′ v v′} → (∀ j → j < K → u j T.≈ u′ j) → (∀ j → j < K → v j T.≈ v′ j) → ∀ i → SWT u v i T.≈ SWT u′ v′ i
 SWT-cong {u} {u′} {v} {v′} eu ev i = ET.ev-ρ-cong k2 (ρT u′ v′) (ρT u v) pw (W2.S i)
+  where
+  pw : ∀ j → ρT u v j T.≈ ρT u′ v′ j
+  pw j with splitAt K j
+  ... | inj₁ a = eu (toℕ a) (toℕ<n a)
+  ... | inj₂ b = ev (toℕ b) (toℕ<n b)
+
+PWT-cong : ∀ {u u′ v v′} → (∀ j → j < K → u j T.≈ u′ j) → (∀ j → j < K → v j T.≈ v′ j) → ∀ i → PWT u v i T.≈ PWT u′ v′ i
+PWT-cong {u} {u′} {v} {v′} eu ev i = ET.ev-ρ-cong k2 (ρT u′ v′) (ρT u v) pw (W2.P i)
   where
   pw : ∀ j → ρT u v j T.≈ ρT u′ v′ j
   pw j with splitAt K j
@@ -129,6 +147,10 @@ module Specialise (a b c : ℕ → T.Carrier) where
     ∀ i → h (WA.SW u v i) T.≈ SWT u′ v′ i
   hSW u v u′ v′ eu ev i = T.trans (SW-nat u v i) (SWT-cong eu ev i)
 
+  hPW : ∀ u v u′ v′ → (∀ j → j < K → h (u j) T.≈ u′ j) → (∀ j → j < K → h (v j) T.≈ v′ j) →
+    ∀ i → h (WA.PW u v i) T.≈ PWT u′ v′ i
+  hPW u v u′ v′ eu ev i = T.trans (PW-nat u v i) (PWT-cong eu ev i)
+
 -- Associativity of truncated Witt addition over any ℤ-algebra T, coordinates i < K.
 SWT-assoc : ∀ (a b c : ℕ → T.Carrier) i → i < K → SWT (SWT a b) c i T.≈ SWT a (SWT b c) i
 SWT-assoc a b c i i<K = T.trans (T.sym left) (T.trans (HH.⟦⟧-cong (WA.SW-assoc U V W i i<K)) right)
@@ -147,3 +169,29 @@ SWT-comm a b i i<K = T.trans (T.sym (hSW U V a b hU hV i)) (T.trans (HH.⟦⟧-c
   where
   open Specialise a b b
   module HH = IsRingHomomorphism h-hom
+
+PWT-assoc : ∀ (a b c : ℕ → T.Carrier) i → i < K → PWT (PWT a b) c i T.≈ PWT a (PWT b c) i
+PWT-assoc a b c i i<K = T.trans (T.sym left) (T.trans (HH.⟦⟧-cong (WA.PW-assoc U V W i i<K)) right)
+  where
+  open Specialise a b c
+  module HH = IsRingHomomorphism h-hom
+  UV = hPW U V a b hU hV
+  VW = hPW V W b c hV hW
+  left = hPW (WA.PW U V) W (PWT a b) c (λ j _ → UV j) hW i
+  right = hPW U (WA.PW V W) a (PWT b c) hU (λ j _ → VW j) i
+
+PWT-comm : ∀ (a b : ℕ → T.Carrier) i → i < K → PWT a b i T.≈ PWT b a i
+PWT-comm a b i i<K = T.trans (T.sym (hPW U V a b hU hV i)) (T.trans (HH.⟦⟧-cong (WA.PW-comm U V i i<K)) (hPW V U b a hV hU i))
+  where
+  open Specialise a b b
+  module HH = IsRingHomomorphism h-hom
+
+PWT-distrib : ∀ (a b c : ℕ → T.Carrier) i → i < K → PWT c (SWT a b) i T.≈ SWT (PWT c a) (PWT c b) i
+PWT-distrib a b c i i<K = T.trans (T.sym left) (T.trans (HH.⟦⟧-cong (WA.PW-distrib U V W i i<K)) right)
+  where
+  open Specialise a b c
+  module HH = IsRingHomomorphism h-hom
+  UV = hSW U V a b hU hV
+  left = hPW W (WA.SW U V) c (SWT a b) hW (λ j _ → UV j) i
+  right = hSW (WA.PW W U) (WA.PW W V) (PWT c a) (PWT c b)
+            (λ j j<K → hPW W U c a hW hU j) (λ j j<K → hPW W V c b hW hV j) i
