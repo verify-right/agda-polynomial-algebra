@@ -118,3 +118,66 @@ ghost-τP m = A.trans (A.sym (ghost-τ m P))
 -- Witt multiplication is commutative: τ P_i = P_i.
 P-comm : ∀ i → τ (P i) A.≈ P i
 P-comm = ghost-injective (λ i → τ (P i)) P ghost-τP
+
+------------------------------------------------------------------------
+-- Units: S(x,0) = x and P(x,1) = x, where 1 = (1,0,0,…).
+-- ρ₀ sends x_i ↦ x_i, y_i ↦ 0; ρ₁ sends x_i ↦ x_i, y_0 ↦ 1, y_i ↦ 0 (i>0).
+
+import Data.Nat.Properties as NP
+open import Polynomial.GhostSum (Multi k) using (∑; ∑-cong)
+open import Algebra.Properties.Semiring.Exp A.semiring using (_^_)
+open import Data.Sum.Base using ([_,_]′)
+
+ρ₀ : Fin k → A.Carrier
+ρ₀ j = [ var ∘ (_↑ˡ K) , (λ _ → A.0#) ]′ (splitAt K j)
+  where open import Function.Base using (_∘_)
+
+zeroSeq : ℕ → A.Carrier
+zeroSeq _ = A.0#
+
+ghost-zeroSeq : ∀ m → ghost m zeroSeq A.≈ A.0#
+ghost-zeroSeq m = A.trans (∑-cong (suc m) (λ i _ → A.trans (A.*-cong A.refl (pow0 (ℕ.suc n ℕ.^ (m ℕ.∸ i)) (NP.m^n≢0 (suc n) (m ℕ.∸ i)))) (A.zeroʳ _))) (∑-zero (suc m))
+  where
+  pow0 : ∀ e → ℕ.NonZero e → A.0# ^ e A.≈ A.0#
+  pow0 (suc e) _ = A.zeroˡ _
+  ∑-zero : ∀ j → ∑ j (λ _ → A.0#) A.≈ A.0#
+  ∑-zero ℕ.zero = A.refl
+  ∑-zero (suc j) = A.trans (A.+-cong (∑-zero j) A.refl) (A.+-identityˡ _)
+
+ρ₀-hom = subst-hom k k ρ₀
+
+private
+  module R0 = IsRingHomomorphism ρ₀-hom
+  ρ₀-↑ˡ : ∀ (j : Fin K) → ρ₀ (j ↑ˡ K) ≡.≡ var (j ↑ˡ K)
+  ρ₀-↑ˡ j = ≡.cong [ var ∘ (_↑ˡ K) , (λ _ → A.0#) ]′ (splitAt-↑ˡ K j K)
+    where open import Function.Base using (_∘_)
+  ρ₀-↑ʳ : ∀ (j : Fin K) → ρ₀ (K ↑ʳ j) ≡.≡ A.0#
+  ρ₀-↑ʳ j = ≡.cong [ var ∘ (_↑ˡ K) , (λ _ → A.0#) ]′ (splitAt-↑ʳ K K j)
+    where open import Function.Base using (_∘_)
+
+ρ₀ᴬ : A.Carrier → A.Carrier
+ρ₀ᴬ F = subst k k F ρ₀
+
+ρ₀-X : ∀ i → ρ₀ᴬ (X i) A.≈ X i
+ρ₀-X i with i <? K
+... | yes i<K = A.trans (subst-var k k ρ₀ (fromℕ< i<K ↑ˡ K)) (≡→≈ (ρ₀-↑ˡ (fromℕ< i<K)))
+... | no _ = R0.0#-homo
+
+ρ₀-Y : ∀ i → ρ₀ᴬ (Y i) A.≈ A.0#
+ρ₀-Y i with i <? K
+... | yes i<K = A.trans (subst-var k k ρ₀ (K ↑ʳ fromℕ< i<K)) (≡→≈ (ρ₀-↑ʳ (fromℕ< i<K)))
+... | no _ = R0.0#-homo
+
+module E₀ = Endomorphism ρ₀ᴬ ρ₀-hom
+
+ghost-ρ₀S : ∀ m → ghost m (λ i → ρ₀ᴬ (S i)) A.≈ ghost m X
+ghost-ρ₀S m = A.trans (A.sym (E₀.ghost-τ m S))
+  (A.trans (R0.⟦⟧-cong (ghost-S m))
+  (A.trans (R0.+-homo (ghost m X) (ghost m Y))
+  (A.trans (A.+-cong (A.trans (E₀.ghost-τ m X) (ghost-ext m _ X (λ i _ → ρ₀-X i)))
+                     (A.trans (E₀.ghost-τ m Y) (A.trans (ghost-ext m _ zeroSeq (λ i _ → ρ₀-Y i)) (ghost-zeroSeq m))))
+           (A.+-identityʳ _))))
+
+-- S(x, 0) = x.
+S-zero : ∀ i → ρ₀ᴬ (S i) A.≈ X i
+S-zero = ghost-injective (λ i → ρ₀ᴬ (S i)) X ghost-ρ₀S
