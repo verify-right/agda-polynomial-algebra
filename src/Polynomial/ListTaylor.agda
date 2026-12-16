@@ -201,6 +201,10 @@ private
   compose-congʳ [] e = ≈-refl
   compose-congʳ (c ∷ p) e = +-cong ≈-refl (*-cong e (compose-congʳ p e))
 
+-- X + a is the shift of X.
+taylor-X : ∀ a → taylor a X ≈ₚ plus a
+taylor-X a = compose-X′ (plus a)
+
 -- X − a is the shift of X.
 taylor-minus : ∀ a → taylor a (minus a) ≈ₚ X
 taylor-minus = shift-inverse
