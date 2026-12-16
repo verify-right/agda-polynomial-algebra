@@ -50,6 +50,10 @@ private
   coeff-X-pow zero s = at (*-identityˡ s) 0
   coeff-X-pow (suc u) s = rtrans (at (≈-trans (*-assoc X (pow X u) s) (X-shift (pow X u *ₚ s))) (suc u)) (coeff-X-pow u s)
 
+-- Constant coefficient of the Taylor expansion at a is the value at a.
+coeff0-taylor′ : ∀ a p → coeff (taylor a p) 0 ≈ eval p a
+coeff0-taylor′ = coeff0-taylor
+
 module _ (a : Carrier) (G H : Poly) (split : G ≈ₚ minus a *ₚ H) where
 
   -- Gᵘ·r ∈ (X − a)ᵘ.
