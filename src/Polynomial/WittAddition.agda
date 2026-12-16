@@ -181,3 +181,88 @@ ghost-ρ₀S m = A.trans (A.sym (E₀.ghost-τ m S))
 -- S(x, 0) = x.
 S-zero : ∀ i → ρ₀ᴬ (S i) A.≈ X i
 S-zero = ghost-injective (λ i → ρ₀ᴬ (S i)) X ghost-ρ₀S
+
+------------------------------------------------------------------------
+-- P(x,1) = x for the unit 1 = (1,0,0,…) (assuming at least one variable block entry, 0 < K).
+
+open import Data.Nat.Base using (_<_)
+open import Data.Nat.Properties using (_≟_)
+open import Data.Fin.Base using (toℕ)
+open import Data.Fin.Properties using (toℕ-fromℕ<)
+
+oneSeq : ℕ → A.Carrier
+oneSeq ℕ.zero = A.1#
+oneSeq (suc _) = A.0#
+
+ghost-oneSeq : ∀ m → ghost m oneSeq A.≈ A.1#
+ghost-oneSeq m = go m
+  where
+  pow0 : ∀ e → ℕ.NonZero e → A.0# ^ e A.≈ A.0#
+  pow0 (suc e) _ = A.zeroˡ _
+  one^ : ∀ e → A.1# ^ e A.≈ A.1#
+  one^ ℕ.zero = A.refl
+  one^ (suc e) = A.trans (A.*-cong A.refl (one^ e)) (A.*-identityˡ _)
+  zero-term : ∀ j → term m oneSeq (suc j) A.≈ A.0#
+  zero-term j = A.trans (A.*-cong A.refl (pow0 (ℕ.suc n ℕ.^ (m ℕ.∸ suc j)) (NP.m^n≢0 (suc n) (m ℕ.∸ suc j)))) (A.zeroʳ _)
+  first : term m oneSeq ℕ.zero A.≈ A.1#
+  first = A.trans (A.*-cong A.refl (one^ (ℕ.suc n ℕ.^ (m ℕ.∸ ℕ.zero)))) (A.*-identityˡ _)
+  go : ∀ j → ∑ (suc j) (term m oneSeq) A.≈ A.1#
+  go ℕ.zero = A.trans (A.+-identityˡ _) first
+  go (suc j) = A.trans (A.+-cong (go j) (zero-term j)) (A.+-identityʳ _)
+
+open import Relation.Nullary using (yes; no)
+open import Data.Empty using (⊥; ⊥-elim)
+open import Function.Base using (_∘_)
+
+bit : Fin K → A.Carrier
+bit j with toℕ j ≟ 0
+... | yes _ = A.1#
+... | no _ = A.0#
+
+ρ₁ : Fin k → A.Carrier
+ρ₁ j = [ var ∘ (_↑ˡ K) , bit ]′ (splitAt K j)
+
+ρ₁-hom = subst-hom k k ρ₁
+
+ρ₁ᴬ : A.Carrier → A.Carrier
+ρ₁ᴬ F = subst k k F ρ₁
+
+private module R1 = IsRingHomomorphism ρ₁-hom
+
+ρ₁-X : ∀ i → ρ₁ᴬ (X i) A.≈ X i
+ρ₁-X i with i <? K
+... | yes i<K = A.trans (subst-var k k ρ₁ (fromℕ< i<K ↑ˡ K)) (≡→≈ (≡.cong [ var ∘ (_↑ˡ K) , bit ]′ (splitAt-↑ˡ K (fromℕ< i<K) K)))
+... | no _ = R1.0#-homo
+
+bit-val : ∀ (j : Fin K) → bit j A.≈ oneSeq (toℕ j)
+bit-val j with toℕ j ≟ 0
+... | yes p = ≡→≈ (≡.sym (≡.cong oneSeq p))
+... | no p = A.sym (oneSeq-nz (toℕ j) p)
+  where
+  oneSeq-nz : ∀ e → (e ≡.≡ 0 → ⊥) → oneSeq e A.≈ A.0#
+  oneSeq-nz ℕ.zero ne = ⊥-elim (ne ≡.refl)
+  oneSeq-nz (suc e) _ = A.refl
+ρ₁-Y : 0 < K → ∀ i → ρ₁ᴬ (Y i) A.≈ oneSeq i
+ρ₁-Y 0<K i with i <? K
+... | yes i<K = A.trans (subst-var k k ρ₁ (K ↑ʳ fromℕ< i<K))
+  (A.trans (≡→≈ (≡.cong [ var ∘ (_↑ˡ K) , bit ]′ (splitAt-↑ʳ K K (fromℕ< i<K))))
+  (A.trans (bit-val (fromℕ< i<K)) (≡→≈ (≡.cong oneSeq (toℕ-fromℕ< i<K)))))
+... | no i≥K = A.trans R1.0#-homo (A.sym (oneSeq-suc i i≥K))
+  where
+  oneSeq-suc : ∀ e → (e < K → ⊥) → oneSeq e A.≈ A.0#
+  oneSeq-suc ℕ.zero h = ⊥-elim (h 0<K)
+  oneSeq-suc (suc e) _ = A.refl
+
+module E₁ = Endomorphism ρ₁ᴬ ρ₁-hom
+
+ghost-ρ₁P : 0 < K → ∀ m → ghost m (λ i → ρ₁ᴬ (P i)) A.≈ ghost m X
+ghost-ρ₁P 0<K m = A.trans (A.sym (E₁.ghost-τ m P))
+  (A.trans (R1.⟦⟧-cong (ghost-P m))
+  (A.trans (R1.*-homo (ghost m X) (ghost m Y))
+  (A.trans (A.*-cong (A.trans (E₁.ghost-τ m X) (ghost-ext m _ X (λ i _ → ρ₁-X i)))
+                     (A.trans (E₁.ghost-τ m Y) (A.trans (ghost-ext m _ oneSeq (λ i _ → ρ₁-Y 0<K i)) (ghost-oneSeq m))))
+           (A.*-identityʳ _))))
+
+-- P(x, 1) = x.
+P-one : 0 < K → ∀ i → ρ₁ᴬ (P i) A.≈ X i
+P-one 0<K = ghost-injective (λ i → ρ₁ᴬ (P i)) X (ghost-ρ₁P 0<K)
