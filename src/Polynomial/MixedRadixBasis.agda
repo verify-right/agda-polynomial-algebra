@@ -134,3 +134,10 @@ mrb-jet-diag : ∀ {as} a → Sep as → Any (a ≈_) as → ∀ u v →
 mrb-jet-diag {as} a sep a∈ u v with node-divides-unit a sep a∈
 ... | H ,, split ,, unit = eval (pow H u) a ,, unit-pow unit u ,,
   trans (at (compose-cong (plus a) (*-comm (pow X v) (pow (Bprod as) u))) u) (HJ.jet-at a (Bprod as) H split u (pow X v))
+
+-- The cofactor value is the same for all (u, v): coeff u of the jet of G^u X^v is H(a)^u · aᵛ for one cofactor H.
+mrb-jet-diag′ : ∀ {as} a → Sep as → Any (a ≈_) as →
+  Σ Poly (λ H → Unit (eval H a) × (∀ u v → coeff (taylor a (mrb u v as)) u ≈ eval (pow H u) a * eval (pow X v) a))
+mrb-jet-diag′ {as} a sep a∈ with node-divides-unit a sep a∈
+... | H ,, split ,, unit = H ,, unit ,, λ u v →
+  trans (at (compose-cong (plus a) (*-comm (pow X v) (pow (Bprod as) u))) u) (HJ.jet-at a (Bprod as) H split u (pow X v))
