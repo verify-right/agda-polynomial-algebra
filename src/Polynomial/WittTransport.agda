@@ -195,3 +195,53 @@ PWT-distrib a b c i i<K = T.trans (T.sym left) (T.trans (HH.⟦⟧-cong (WA.PW-d
   left = hPW W (WA.SW U V) c (SWT a b) hW (λ j _ → UV j) i
   right = hSW (WA.PW W U) (WA.PW W V) (PWT c a) (PWT c b)
             (λ j j<K → hPW W U c a hW hU j) (λ j j<K → hPW W V c b hW hV j) i
+
+------------------------------------------------------------------------
+-- Units, annihilation and negation over T.
+
+zeroT oneT : ℕ → T.Carrier
+zeroT _ = T.0#
+oneT ℕ.zero = T.1#
+oneT (suc _) = T.0#
+
+-- The negative of a: the image of the universal negative.
+negT : (ℕ → T.Carrier) → ℕ → T.Carrier
+negT a i = Specialise.h a a a (WA.negS (Specialise.U a a a) i)
+
+private
+  zero-img : ∀ a b c j → Specialise.h a b c (WA.zeroS j) T.≈ zeroT j
+  zero-img a b c j = IsRingHomomorphism.0#-homo (Specialise.h-hom a b c)
+  one-img : ∀ a b c j → Specialise.h a b c (WA.oneS j) T.≈ oneT j
+  one-img a b c ℕ.zero = IsRingHomomorphism.1#-homo (Specialise.h-hom a b c)
+  one-img a b c (suc j) = IsRingHomomorphism.0#-homo (Specialise.h-hom a b c)
+
+SWT-zero : ∀ (a : ℕ → T.Carrier) i → i < K → SWT a zeroT i T.≈ a i
+SWT-zero a i i<K = T.trans (T.sym (hSW U zeroS a zeroT hU (λ j _ → zero-img a a a j) i))
+  (T.trans (HH.⟦⟧-cong (WA.SW-zero U i i<K)) (hU i i<K))
+  where
+  open Specialise a a a
+  module HH = IsRingHomomorphism h-hom
+  zeroS = WA.zeroS
+
+PWT-one : ∀ (a : ℕ → T.Carrier) i → i < K → PWT a oneT i T.≈ a i
+PWT-one a i i<K = T.trans (T.sym (hPW U oneS a oneT hU (λ j _ → one-img a a a j) i))
+  (T.trans (HH.⟦⟧-cong (WA.PW-one U i i<K)) (hU i i<K))
+  where
+  open Specialise a a a
+  module HH = IsRingHomomorphism h-hom
+  oneS = WA.oneS
+
+PWT-zero : ∀ (a : ℕ → T.Carrier) i → i < K → PWT a zeroT i T.≈ T.0#
+PWT-zero a i i<K = T.trans (T.sym (hPW U zeroS a zeroT hU (λ j _ → zero-img a a a j) i))
+  (T.trans (HH.⟦⟧-cong (WA.PW-zero U i i<K)) HH.0#-homo)
+  where
+  open Specialise a a a
+  module HH = IsRingHomomorphism h-hom
+  zeroS = WA.zeroS
+
+SWT-neg : ∀ (a : ℕ → T.Carrier) i → i < K → SWT a (negT a) i T.≈ T.0#
+SWT-neg a i i<K = T.trans (T.sym (hSW U (WA.negS U) a (negT a) hU (λ j _ → T.refl) i))
+  (T.trans (HH.⟦⟧-cong (WA.SW-neg U i i<K)) HH.0#-homo)
+  where
+  open Specialise a a a
+  module HH = IsRingHomomorphism h-hom
