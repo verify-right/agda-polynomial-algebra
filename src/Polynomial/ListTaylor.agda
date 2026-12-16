@@ -201,6 +201,10 @@ private
   compose-congʳ [] e = ≈-refl
   compose-congʳ (c ∷ p) e = +-cong ≈-refl (*-cong e (compose-congʳ p e))
 
+-- X − a is the shift of X.
+taylor-minus : ∀ a → taylor a (minus a) ≈ₚ X
+taylor-minus = shift-inverse
+
 -- Vanishing jet of order m gives multiplicity m.
 jet⇒divides : ∀ a f m → (∀ k → k < m → coeff (taylor a f) k ≈ 0#) → pow (minus a) m ∣ f
 jet⇒divides a f m z with low-zero m (taylor a f) z
