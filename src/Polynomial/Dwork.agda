@@ -197,9 +197,8 @@ module WithFrobenius (frob : ∀ a → (N n) ∣ᴬ (σ a - a ^ p)) where
       eq : z (suc h) - Sg h x ≈ ((z (suc h) - u) - (Sg h x - w)) + (u - w)
       eq = solve 4 (λ z′ s u w → z′ :+ :- s := ((z′ :+ :- u) :+ :- (s :+ :- w)) :+ (u :+ :- w)) refl (z (suc h)) (Sg h x) u w
 
-    abstract
-      quot : ∀ h x → Inv h x → Σ Carrier (λ v → z (suc h) - Sg h x ≈ N n ^ suc h * v)
-      quot h x inv = exact h x inv
+    quot : ∀ h x → Inv h x → Σ Carrier (λ v → z (suc h) - Sg h x ≈ N n ^ suc h * v)
+    quot h x inv = exact h x inv
 
     Stage : ℕ → Set _
     Stage h = Σ (ℕ → Carrier) (Inv h)
