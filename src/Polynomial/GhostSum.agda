@@ -74,3 +74,8 @@ module _ (σ : Carrier → Carrier) (σ-hom : IsRingHomomorphism rawRing rawRing
   ∑-hom : ∀ k f → σ (∑ k f) ≈ ∑ k (λ i → σ (f i))
   ∑-hom zero f = H.0#-homo
   ∑-hom (suc k) f = trans (H.+-homo (∑ k f) (f k)) (+-cong (∑-hom k f) refl)
+
+-- a ≈ b + d·w  ⇒  d ∣ a − b.
+∣-from-cong : ∀ {d a b} w → a ≈ b + d * w → d ∣ᴬ (a - b)
+∣-from-cong {d} {a} {b} w e = w , trans (+-cong e refl)
+  (solve 3 (λ b p w → (b :+ p :* w) :+ :- b := p :* w) refl b d w)
