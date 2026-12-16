@@ -93,12 +93,9 @@ compose-X : ∀ p → compose p X ≈ₚ p
 compose-X [] = ≈-refl
 compose-X (a ∷ p) = begin
   const a +ₚ X *ₚ compose p X     ≈⟨ +-cong (≈-refl {const a}) (*-congʳ X (compose-X p)) ⟩
-  const a +ₚ X *ₚ p               ≈⟨ +-cong (≈-refl {const a}) X-shift ⟩
+  const a +ₚ X *ₚ p               ≈⟨ +-cong (≈-refl {const a}) (X-shift p) ⟩
   const a +ₚ (0# ∷ p)             ≈⟨ cons-cong (+-identityʳ a) ≈-refl ⟩
   a ∷ p                           ∎
-  where
-  X-shift : X *ₚ p ≈ₚ (0# ∷ p)
-  X-shift = ≈-trans (*-comm X p) (≈-trans (*-shift p (1# ∷ [])) (cons-cong refl (*-identityʳ p)))
 
 compose-assoc : ∀ p g h → compose (compose p g) h ≈ₚ compose p (compose g h)
 compose-assoc [] g h = ≈-refl
@@ -158,8 +155,6 @@ pow p zero = const 1#
 pow p (suc m) = p *ₚ pow p m
 
 private
-  X-shift : ∀ p → X *ₚ p ≈ₚ (0# ∷ p)
-  X-shift p = ≈-trans (*-comm X p) (≈-trans (*-shift p (1# ∷ [])) (cons-cong refl (*-identityʳ p)))
 
   compose-X′ : ∀ g → compose X g ≈ₚ g
   compose-X′ g = begin
