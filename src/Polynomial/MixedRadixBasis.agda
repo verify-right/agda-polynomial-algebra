@@ -92,3 +92,9 @@ node-divides (b ∷ bs) a (there a∈) with node-divides bs a a∈
 mrb-jet-below : ∀ as a → Any (a ≈_) as → ∀ u v k → k < u → coeff (taylor a (mrb u v as)) k ≈ 0#
 mrb-jet-below as a a∈ u v k k<u with node-divides as a a∈
 ... | H ,, split = trans (at (compose-cong (plus a) (*-comm (pow X v) (pow (Bprod as) u))) k) (HJ.jet-below a (Bprod as) H split u (pow X v) k k<u)
+
+-- Diagonal block: the order-u jet of G^u·X^v at a node is H(a)^u·a^v, where H = G/(X − a).
+mrb-jet-at : ∀ as a → (a∈ : Any (a ≈_) as) → ∀ u v →
+  Σ Poly (λ H → coeff (taylor a (mrb u v as)) u ≈ eval (pow H u) a * eval (pow X v) a)
+mrb-jet-at as a a∈ u v with node-divides as a a∈
+... | H ,, split = H ,, trans (at (compose-cong (plus a) (*-comm (pow X v) (pow (Bprod as) u))) u) (HJ.jet-at a (Bprod as) H split u (pow X v))
