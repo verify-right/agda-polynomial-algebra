@@ -240,28 +240,35 @@ module WithFrobenius (frob : ∀ a → (N n) ∣ᴬ (σ a - a ^ p)) where
     cancel-pow (suc k) x y e = cancel-pow k x y (cancel _ _ (trans (sym (assocN k x)) (trans e (assocN k y))))
 
     -- Ghost components determine the coordinates.
-    ghost-injective : ∀ x y → (∀ m → ghost m x ≈ ghost m y) → ∀ i → x i ≈ y i
-    ghost-injective x y h i = go i i NP.≤-refl
+    m≤n⇒m≤1+n′ : ∀ {a b} → suc a ≤ b → a ≤ b
+    m≤n⇒m≤1+n′ le = NP.≤-trans (NP.n≤1+n _) le
+
+    -- Bounded form: w_m for m ≤ M determine the coordinates i ≤ M.
+    ghost-injective-upto : ∀ M x y → (∀ m → m ≤ M → ghost m x ≈ ghost m y) → ∀ i → i ≤ M → x i ≈ y i
+    ghost-injective-upto M x y h i i≤M = go M NP.≤-refl i i≤M
       where
-      go : ∀ m i → i ≤ m → x i ≈ y i
-      go zero i i≤0 = ≡.subst (λ t → x t ≈ y t) (≡.sym (NP.n≤0⇒n≡0 i≤0))
-        (trans (sym (ghost-zero x)) (trans (h 0) (ghost-zero y)))
-      go (suc m) i i≤ with NP.m≤n⇒m<n∨m≡n i≤
-      ... | inj₁ i<sm = go m i (NP.≤-pred i<sm)
+      go : ∀ m → m ≤ M → ∀ i → i ≤ m → x i ≈ y i
+      go zero m≤M i i≤0 = ≡.subst (λ t → x t ≈ y t) (≡.sym (NP.n≤0⇒n≡0 i≤0))
+        (trans (sym (ghost-zero x)) (trans (h 0 m≤M) (ghost-zero y)))
+      go (suc m) sm≤M i i≤ with NP.m≤n⇒m<n∨m≡n i≤
+      ... | inj₁ i<sm = go m (m≤n⇒m≤1+n′ sm≤M) i (NP.≤-pred i<sm)
       ... | inj₂ ≡.refl = cancel-pow (suc m) _ _ (+-cancelˡ-≈ (Sg m y) top)
         where
         Sxy : Sg m x ≈ Sg m y
-        Sxy = S-ext m x y (λ j j≤m → go m j j≤m)
+        Sxy = S-ext m x y (λ j j≤m → go m (m≤n⇒m≤1+n′ sm≤M) j j≤m)
         gx : ghost (suc m) x ≈ Sg m x + N n ^ suc m * x (suc m)
         gx = +-cong refl (top-term m x)
         gy : ghost (suc m) y ≈ Sg m y + N n ^ suc m * y (suc m)
         gy = +-cong refl (top-term m y)
         top : Sg m y + N n ^ suc m * x (suc m) ≈ Sg m y + N n ^ suc m * y (suc m)
-        top = trans (+-cong (sym Sxy) refl) (trans (sym gx) (trans (h (suc m)) gy))
+        top = trans (+-cong (sym Sxy) refl) (trans (sym gx) (trans (h (suc m) sm≤M) gy))
         +-cancelˡ-≈ : ∀ a {b c} → a + b ≈ a + c → b ≈ c
         +-cancelˡ-≈ a {b} {c} e = trans (sym (r a b)) (trans (+-cong e refl) (r a c))
           where r : ∀ a b → (a + b) - a ≈ b
                 r a b = solve 2 (λ a b → (a :+ b) :+ :- a := b) refl a b
+
+    ghost-injective : ∀ x y → (∀ m → ghost m x ≈ ghost m y) → ∀ i → x i ≈ y i
+    ghost-injective x y h i = ghost-injective-upto i x y (λ m _ → h m) i NP.≤-refl
 
   -- The criterion: z is the sequence of ghost components of some coordinates iff Dwork z.
   dwork-necessary′ : ∀ z → (Σ (ℕ → Carrier) (λ x → ∀ m → ghost m x ≈ z m)) → Dwork z
