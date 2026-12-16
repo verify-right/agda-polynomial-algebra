@@ -103,3 +103,23 @@ taylor-tabulate a (suc d) c j = begin
   term : ∀ k → c (suc k) * Tc a (suc k) j ≈ a * (c (suc k) * Tc a k j) + c (suc k) * shiftc (λ j′ → Tc a k j′) j
   term k = trans (*ᴿ-cong refl (trans (at (taylor-pow-suc a (toℕ k)) j) (coeff-plus a (taylor a (pow X (toℕ k))) j)))
     (S.solve 4 (λ x y z w → x :* (y :* z :+ w) := y :* (x :* z) :+ x :* w) refl (c (suc k)) a (Tc a k j) (shiftc (λ j′ → Tc a k j′) j))
+
+csum-neg : ∀ d (f : Fin d → Carrier) → csum d (λ k → - f k) ≈ - csum d f
+csum-neg zero f = trans (sym (CommutativeRing.-‿inverseʳ R 0#)) (+ᴿ-identityˡ (- 0#))
+csum-neg (suc d) f = trans (+ᴿ-cong refl (csum-neg d (λ k → f (suc k)))) (sym (S.solve 2 (λ x y → S.:- (x :+ y) := (S.:- x) :+ (S.:- y)) refl (f zero) (csum d (λ k → f (suc k)))))
+
+-- The jet map is additive: the Taylor coefficients of tabulate (x − y) are the differences.
+taylor-tabulate-sub : ∀ a d (x y : Fin d → Carrier) j →
+  coeff (taylor a (tabulate (λ k → x k + (- y k)))) j ≈ coeff (taylor a (tabulate x)) j + (- coeff (taylor a (tabulate y)) j)
+taylor-tabulate-sub a d x y j = begin
+  coeff (taylor a (tabulate (λ k → x k + (- y k)))) j
+    ≈⟨ taylor-tabulate a d (λ k → x k + (- y k)) j ⟩
+  csum d (λ k → (x k + (- y k)) * Tc a k j)
+    ≈⟨ csum-cong d (λ k → S.solve 3 (λ x y t → (x :+ S.:- y) :* t := x :* t :+ S.:- (y :* t)) refl (x k) (y k) (Tc a k j)) ⟩
+  csum d (λ k → x k * Tc a k j + (- (y k * Tc a k j)))
+    ≈⟨ csum-+ d (λ k → x k * Tc a k j) (λ k → - (y k * Tc a k j)) ⟩
+  csum d (λ k → x k * Tc a k j) + csum d (λ k → - (y k * Tc a k j))
+    ≈⟨ +ᴿ-cong refl (csum-neg d (λ k → y k * Tc a k j)) ⟩
+  csum d (λ k → x k * Tc a k j) + (- csum d (λ k → y k * Tc a k j))
+    ≈⟨ +ᴿ-cong (sym (taylor-tabulate a d x j)) (CommutativeRing.-‿cong R (sym (taylor-tabulate a d y j))) ⟩
+  coeff (taylor a (tabulate x)) j + (- coeff (taylor a (tabulate y)) j) ∎
