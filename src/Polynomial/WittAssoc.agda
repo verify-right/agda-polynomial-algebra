@@ -138,3 +138,89 @@ PW-assoc u v w i i<K = W3.ghost-injective-upto i _ _ h i (Data.Nat.Properties.�
     (B.trans (B.*-cong B.refl (B.sym (ghost-PW v w m m<K)))
              (B.sym (ghost-PW u (PW v w) m m<K)))))
     where m<K = lt-trans m≤i i<K
+
+-- Commutativity on sequences (coordinates i < K).
+SW-comm : ∀ u v i → i < K → SW u v i B.≈ SW v u i
+SW-comm u v i i<K = W3.ghost-injective-upto i _ _ h i (Data.Nat.Properties.≤-refl)
+  where
+  import Data.Nat.Properties
+  h : ∀ m → m ℕ.≤ i → W3.ghost m (SW u v) B.≈ W3.ghost m (SW v u)
+  h m m≤i = B.trans (ghost-SW u v m m<K) (B.trans (B.+-comm _ _) (B.sym (ghost-SW v u m m<K)))
+    where m<K = lt-trans m≤i i<K
+
+PW-comm : ∀ u v i → i < K → PW u v i B.≈ PW v u i
+PW-comm u v i i<K = W3.ghost-injective-upto i _ _ h i (Data.Nat.Properties.≤-refl)
+  where
+  import Data.Nat.Properties
+  h : ∀ m → m ℕ.≤ i → W3.ghost m (PW u v) B.≈ W3.ghost m (PW v u)
+  h m m≤i = B.trans (ghost-PW u v m m<K) (B.trans (B.*-comm _ _) (B.sym (ghost-PW v u m m<K)))
+    where m<K = lt-trans m≤i i<K
+
+------------------------------------------------------------------------
+-- Units: 0 = (0,0,…) and 1 = (1,0,0,…).
+
+zeroS oneS : ℕ → B.Carrier
+zeroS _ = B.0#
+oneS ℕ.zero = B.1#
+oneS (suc _) = B.0#
+
+open import Algebra.Properties.Semiring.Exp B.semiring using (_^_)
+import Data.Nat.Properties as NP
+
+private
+  pow0 : ∀ e → ℕ.NonZero e → B.0# ^ e B.≈ B.0#
+  pow0 (suc e) _ = B.zeroˡ _
+  one^ : ∀ e → B.1# ^ e B.≈ B.1#
+  one^ ℕ.zero = B.refl
+  one^ (suc e) = B.trans (B.*-cong B.refl (one^ e)) (B.*-identityˡ _)
+
+ghost-zeroS : ∀ m → W3.ghost m zeroS B.≈ B.0#
+ghost-zeroS m = B.trans (go (suc m)) B.refl
+  where
+  open import Polynomial.GhostSum (Multi k3) using (∑; ∑-cong)
+  go : ∀ j → ∑ j (W3.term m zeroS) B.≈ B.0#
+  go ℕ.zero = B.refl
+  go (suc j) = B.trans (B.+-cong (go j) (B.trans (B.*-cong B.refl (pow0 (suc n ℕ.^ (m ℕ.∸ j)) (NP.m^n≢0 (suc n) (m ℕ.∸ j)))) (B.zeroʳ _))) (B.+-identityˡ _)
+
+ghost-oneS : ∀ m → W3.ghost m oneS B.≈ B.1#
+ghost-oneS m = go m
+  where
+  open import Polynomial.GhostSum (Multi k3) using (∑)
+  zero-term : ∀ j → W3.term m oneS (suc j) B.≈ B.0#
+  zero-term j = B.trans (B.*-cong B.refl (pow0 (suc n ℕ.^ (m ℕ.∸ suc j)) (NP.m^n≢0 (suc n) (m ℕ.∸ suc j)))) (B.zeroʳ _)
+  first : W3.term m oneS ℕ.zero B.≈ B.1#
+  first = B.trans (B.*-cong B.refl (one^ (suc n ℕ.^ (m ℕ.∸ ℕ.zero)))) (B.*-identityˡ _)
+  go : ∀ j → ∑ (suc j) (W3.term m oneS) B.≈ B.1#
+  go ℕ.zero = B.trans (B.+-identityˡ _) first
+  go (suc j) = B.trans (B.+-cong (go j) (zero-term j)) (B.+-identityʳ _)
+
+SW-zero : ∀ u i → i < K → SW u zeroS i B.≈ u i
+SW-zero u i i<K = W3.ghost-injective-upto i _ _ h i (Data.Nat.Properties.≤-refl)
+  where
+  import Data.Nat.Properties
+  h : ∀ m → m ℕ.≤ i → W3.ghost m (SW u zeroS) B.≈ W3.ghost m u
+  h m m≤i = B.trans (ghost-SW u zeroS m (lt-trans m≤i i<K)) (B.trans (B.+-cong B.refl (ghost-zeroS m)) (B.+-identityʳ _))
+
+PW-one : ∀ u i → i < K → PW u oneS i B.≈ u i
+PW-one u i i<K = W3.ghost-injective-upto i _ _ h i (Data.Nat.Properties.≤-refl)
+  where
+  import Data.Nat.Properties
+  h : ∀ m → m ℕ.≤ i → W3.ghost m (PW u oneS) B.≈ W3.ghost m u
+  h m m≤i = B.trans (ghost-PW u oneS m (lt-trans m≤i i<K)) (B.trans (B.*-cong B.refl (ghost-oneS m)) (B.*-identityʳ _))
+
+-- Negation: coordinates of the sequence with ghost components −w_m(u), given by Dwork's construction.
+negS : (ℕ → B.Carrier) → ℕ → B.Carrier
+negS u = W3.Construct.coordinate (λ m → B.- W3.ghost m u) (W3.Dwork-neg (W3.Dwork-ghost u))
+
+ghost-negS : ∀ u m → W3.ghost m (negS u) B.≈ B.- W3.ghost m u
+ghost-negS u = W3.Construct.dwork-construct (λ m → B.- W3.ghost m u) (W3.Dwork-neg (W3.Dwork-ghost u))
+
+-- u ⊞ (−u) = 0 for coordinates i < K.
+SW-neg : ∀ u i → i < K → SW u (negS u) i B.≈ B.0#
+SW-neg u i i<K = B.trans (W3.ghost-injective-upto i _ zeroS h i (Data.Nat.Properties.≤-refl)) B.refl
+  where
+  import Data.Nat.Properties
+  h : ∀ m → m ℕ.≤ i → W3.ghost m (SW u (negS u)) B.≈ W3.ghost m zeroS
+  h m m≤i = B.trans (ghost-SW u (negS u) m (lt-trans m≤i i<K))
+    (B.trans (B.+-cong B.refl (ghost-negS u m))
+    (B.trans (B.-‿inverseʳ _) (B.sym (ghost-zeroS m))))

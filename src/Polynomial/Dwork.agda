@@ -291,6 +291,13 @@ module WithFrobenius (frob : ∀ a → (N n) ∣ᴬ (σ a - a ^ p)) where
     eq = trans (solve 4 (λ a b c d → (a :+ :- b) :+ (c :+ :- d) := (a :+ c) :+ :- (b :+ d)) refl (z (suc h)) (σ (z h)) (w (suc h)) (σ (w h)))
            (+-cong refl (-‿cong (sym (H.+-homo (z h) (w h)))))
 
+  Dwork-neg : ∀ {z} → Dwork z → Dwork (λ m → - z m)
+  Dwork-neg {z} dz h = ∣-cong eq (∣-neg (dz h))
+    where
+    eq : - (z (suc h) - σ (z h)) ≈ - z (suc h) - σ (- z h)
+    eq = trans (solve 2 (λ a b → :- (a :+ :- b) := :- a :+ b) refl (z (suc h)) (σ (z h)))
+           (+-cong refl (sym (trans (-‿cong (H.-‿homo (z h))) (solve 1 (λ c → :- (:- c) := c) refl (σ (z h))))))
+
   Dwork-* : ∀ {z w} → Dwork z → Dwork w → Dwork (λ m → z m * w m)
   Dwork-* {z} {w} dz dw h = ∣-cong eq (∣-add (∣-mulʳ (z (suc h)) (dw h)) (∣-mulˡ (σ (w h)) (dz h)))
     where
