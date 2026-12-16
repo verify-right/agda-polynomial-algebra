@@ -87,3 +87,8 @@ bipush n C φ₁ φ₂ v =
       (*ᴿ-cong refl (push n C φ₂ (v e₁))))
   sumN-cong′ : ∀ d₁ d₂ → φ₂ d₂ * sumN n (λ e₁ → C e₁ d₁ * U e₁ d₂) ≈ φ₂ d₂ * sumN n (λ e₁ → sumN n (λ e₂ → (C e₁ d₁ * C e₂ d₂) * v e₁ e₂))
   sumN-cong′ d₁ d₂ = *ᴿ-cong refl (sumN-cong n (λ e₁ _ → trans (sumN-scale n (C e₁ d₁) _) (sumN-cong n (λ e₂ _ → sym (CommutativeRing.*-assoc R _ _ _)))))
+
+-- Peeling the first term.
+sumN-head : ∀ n (f : ℕ → Carrier) → sumN (suc n) f ≈ f 0 + sumN n (λ i → f (suc i))
+sumN-head zero f = trans (+-identityˡ _) (sym (+-identityʳ _))
+sumN-head (suc n) f = trans (+ᴿ-cong (sumN-head n f) refl) (+-assoc _ _ _)
