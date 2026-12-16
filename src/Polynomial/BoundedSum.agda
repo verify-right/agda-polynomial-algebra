@@ -50,3 +50,40 @@ sumN-single (suc n) f q q<n off with NP.<-cmp q n
   where ≡-cong : ∀ {a b} → a ≡.≡ b → f a ≈ f b
         ≡-cong ≡.refl = refl
 ... | tri> _ _ b = ⊥-elim (NP.≤⇒≯ (NP.≤-pred q<n) b)
+
+sumN-scaleʳ : ∀ n x (f : ℕ → Carrier) → sumN n f * x ≈ sumN n (λ d → f d * x)
+sumN-scaleʳ n x f = trans (CommutativeRing.*-comm R _ x) (trans (sumN-scale n x f) (sumN-cong n (λ d _ → CommutativeRing.*-comm R x (f d))))
+
+-- Change of basis in one variable:  Σ_e (Σ_d C e d · φ d) · g e  =  Σ_d φ d · Σ_e C e d · g e.
+push : ∀ n (C : ℕ → ℕ → Carrier) (φ g : ℕ → Carrier) →
+  sumN n (λ e → sumN n (λ d → C e d * φ d) * g e) ≈ sumN n (λ d → φ d * sumN n (λ e → C e d * g e))
+push n C φ g = trans
+  (sumN-cong n (λ e _ → sumN-scaleʳ n (g e) (λ d → C e d * φ d)))
+  (trans (sumN-swap n n (λ e d → (C e d * φ d) * g e))
+    (sumN-cong n (λ d _ → trans (sumN-cong n (λ e _ → S.solve 3 (λ x y z → (x S.:* y) S.:* z S.:= y S.:* (x S.:* z)) refl (C e d) (φ d) (g e)))
+      (sym (sumN-scale n (φ d) (λ e → C e d * g e))))))
+
+-- Both variables at once: with W d₁ d₂ = Σ_e C e₁ d₁ · C e₂ d₂ · v e₁ e₂,
+--   Σ_e (Σ_d C e₁ d₁ φ₁ d₁)(Σ_d C e₂ d₂ φ₂ d₂) v e  =  Σ_d₁ Σ_d₂ φ₁ d₁ · φ₂ d₂ · W d₁ d₂.
+bipush : ∀ n (C : ℕ → ℕ → Carrier) (φ₁ φ₂ : ℕ → Carrier) (v : ℕ → ℕ → Carrier) →
+  sumN n (λ e₁ → sumN n (λ e₂ → (sumN n (λ d → C e₁ d * φ₁ d) * sumN n (λ d → C e₂ d * φ₂ d)) * v e₁ e₂))
+  ≈ sumN n (λ d₁ → sumN n (λ d₂ → (φ₁ d₁ * φ₂ d₂) * sumN n (λ e₁ → sumN n (λ e₂ → (C e₁ d₁ * C e₂ d₂) * v e₁ e₂))))
+bipush n C φ₁ φ₂ v =
+  trans (sumN-cong n (λ e₁ _ → inner e₁))
+  (trans (push n C φ₁ (λ e₁ → sumN n (λ d₂ → φ₂ d₂ * U e₁ d₂)))
+    (sumN-cong n (λ d₁ _ → trans (*ᴿ-cong refl (trans (sumN-cong n (λ e₁ _ → trans (sumN-scale n (C e₁ d₁) (λ d₂ → φ₂ d₂ * U e₁ d₂))
+                (sumN-cong n (λ d₂ _ → S.solve 3 (λ x y z → x S.:* (y S.:* z) S.:= y S.:* (x S.:* z)) refl (C e₁ d₁) (φ₂ d₂) (U e₁ d₂)))))
+            (sumN-swap n n (λ e₁ d₂ → φ₂ d₂ * (C e₁ d₁ * U e₁ d₂)))))
+        (trans (*ᴿ-cong refl (sumN-cong n (λ d₂ _ → sym (sumN-scale n (φ₂ d₂) (λ e₁ → C e₁ d₁ * U e₁ d₂)))))
+          (trans (sumN-scale n (φ₁ d₁) _)
+            (sumN-cong n (λ d₂ _ → trans (*ᴿ-cong refl (sumN-cong′ d₁ d₂)) (sym (CommutativeRing.*-assoc R (φ₁ d₁) (φ₂ d₂) _)))))))))
+  where
+  U : ℕ → ℕ → Carrier
+  U e₁ d₂ = sumN n (λ e₂ → C e₂ d₂ * v e₁ e₂)
+  inner : ∀ e₁ → sumN n (λ e₂ → (sumN n (λ d → C e₁ d * φ₁ d) * sumN n (λ d → C e₂ d * φ₂ d)) * v e₁ e₂)
+                 ≈ sumN n (λ d → C e₁ d * φ₁ d) * sumN n (λ d₂ → φ₂ d₂ * U e₁ d₂)
+  inner e₁ = trans (sumN-cong n (λ e₂ _ → CommutativeRing.*-assoc R _ _ _))
+    (trans (sym (sumN-scale n (sumN n (λ d → C e₁ d * φ₁ d)) (λ e₂ → sumN n (λ d → C e₂ d * φ₂ d) * v e₁ e₂)))
+      (*ᴿ-cong refl (push n C φ₂ (v e₁))))
+  sumN-cong′ : ∀ d₁ d₂ → φ₂ d₂ * sumN n (λ e₁ → C e₁ d₁ * U e₁ d₂) ≈ φ₂ d₂ * sumN n (λ e₁ → sumN n (λ e₂ → (C e₁ d₁ * C e₂ d₂) * v e₁ e₂))
+  sumN-cong′ d₁ d₂ = *ᴿ-cong refl (sumN-cong n (λ e₁ _ → trans (sumN-scale n (C e₁ d₁) _) (sumN-cong n (λ e₂ _ → sym (CommutativeRing.*-assoc R _ _ _)))))
