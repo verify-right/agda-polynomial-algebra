@@ -271,3 +271,23 @@ module WithFrobenius (frob : ∀ a → (N n) ∣ᴬ (σ a - a ^ p)) where
 
   dwork-complete : ∀ z → Dwork z → Σ (ℕ → Carrier) (λ x → ∀ m → ghost m x ≈ z m)
   dwork-complete z dz = Construct.coordinate z dz , Construct.dwork-construct z dz
+
+  ------------------------------------------------------------------------
+  -- Dwork sequences are closed under sums and products.
+
+  Dwork-ghost : ∀ x → Dwork (λ m → ghost m x)
+  Dwork-ghost = dwork-necessary
+
+  Dwork-+ : ∀ {z w} → Dwork z → Dwork w → Dwork (λ m → z m + w m)
+  Dwork-+ {z} {w} dz dw h = ∣-cong eq (∣-add (dz h) (dw h))
+    where
+    eq : (z (suc h) - σ (z h)) + (w (suc h) - σ (w h)) ≈ (z (suc h) + w (suc h)) - σ (z h + w h)
+    eq = trans (solve 4 (λ a b c d → (a :+ :- b) :+ (c :+ :- d) := (a :+ c) :+ :- (b :+ d)) refl (z (suc h)) (σ (z h)) (w (suc h)) (σ (w h)))
+           (+-cong refl (-‿cong (sym (H.+-homo (z h) (w h)))))
+
+  Dwork-* : ∀ {z w} → Dwork z → Dwork w → Dwork (λ m → z m * w m)
+  Dwork-* {z} {w} dz dw h = ∣-cong eq (∣-add (∣-mulʳ (z (suc h)) (dw h)) (∣-mulˡ (σ (w h)) (dz h)))
+    where
+    eq : z (suc h) * (w (suc h) - σ (w h)) + (z (suc h) - σ (z h)) * σ (w h) ≈ z (suc h) * w (suc h) - σ (z h * w h)
+    eq = trans (solve 4 (λ a b c d → a :* (c :+ :- d) :+ (a :+ :- b) :* d := a :* c :+ :- (b :* d)) refl (z (suc h)) (σ (z h)) (w (suc h)) (σ (w h)))
+           (+-cong refl (-‿cong (sym (H.*-homo (z h) (w h)))))
