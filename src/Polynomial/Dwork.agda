@@ -291,3 +291,25 @@ module WithFrobenius (frob : ∀ a → (N n) ∣ᴬ (σ a - a ^ p)) where
     eq : z (suc h) * (w (suc h) - σ (w h)) + (z (suc h) - σ (z h)) * σ (w h) ≈ z (suc h) * w (suc h) - σ (z h * w h)
     eq = trans (solve 4 (λ a b c d → a :* (c :+ :- d) :+ (a :+ :- b) :* d := a :* c :+ :- (b :* d)) refl (z (suc h)) (σ (z h)) (w (suc h)) (σ (w h)))
            (+-cong refl (-‿cong (sym (H.*-homo (z h) (w h)))))
+
+------------------------------------------------------------------------
+-- Ring endomorphisms commute with ghost components.
+
+module Endomorphism (τ : Carrier → Carrier) (τ-hom : IsRingHomomorphism rawRing rawRing τ) where
+  private module T = IsRingHomomorphism τ-hom
+
+  τ-nat : ∀ k → τ (k × 1#) ≈ k × 1#
+  τ-nat zero = T.0#-homo
+  τ-nat (suc k) = trans (T.+-homo 1# (k × 1#)) (+-cong T.1#-homo (τ-nat k))
+
+  τ-pow : ∀ x k → τ (x ^ k) ≈ τ x ^ k
+  τ-pow x zero = T.1#-homo
+  τ-pow x (suc k) = trans (T.*-homo x (x ^ k)) (*-cong refl (τ-pow x k))
+
+  τ-N : ∀ k → τ (N n ^ k) ≈ N n ^ k
+  τ-N k = trans (τ-pow (N n) k) (^-cong {τ (N n)} {N n} {k} {k} (τ-nat (suc n)) ≡.refl)
+
+  -- τ ∘ w_m = w_m ∘ τ.
+  ghost-τ : ∀ m x → τ (ghost m x) ≈ ghost m (λ i → τ (x i))
+  ghost-τ m x = trans (∑-hom τ τ-hom (suc m) (term m x))
+    (∑-cong (suc m) (λ i _ → trans (T.*-homo (N n ^ i) _) (*-cong (τ-N i) (τ-pow (x i) (p ^ⁿ (m ∸ i))))))
