@@ -123,6 +123,10 @@ module Eval {c′ ℓ′} (S : CommutativeRing c′ ℓ′) (φ : CommutativeRin
       (S.trans (Hh.+-homo _ _) (S.+-cong (base a) (S.trans (Hh.*-homo _ _) (S.*-cong (hv fz) (go q)))))
       where cons-decompose′ = Polynomial.ListRing.cons-decompose (Multi n)
 
+  -- Evaluation depends only on the values of the assignment, up to ≈.
+  ev-ρ-cong : ∀ n (ρ ρ′ : Fin n → S.Carrier) → (∀ i → ρ′ i S.≈ ρ i) → ∀ p → ev n p ρ′ S.≈ ev n p ρ
+  ev-ρ-cong n ρ ρ′ e p = uniq n ρ (λ q → ev n q ρ′) (ev-hom n ρ′) (λ a → ev-embed n a ρ′) (λ i → S.trans (ev-var i ρ′) (e i)) p
+
 ------------------------------------------------------------------------
 -- Substitution p(σ₀,…,σ_{n−1}) of polynomials for the variables, and its laws.
 
