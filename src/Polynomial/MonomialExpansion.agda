@@ -17,6 +17,8 @@ import Data.Nat.Properties as NP
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 import Level
 open import Data.Empty using (⊥-elim)
+import Relation.Binary.PropositionalEquality as ≡
+open import Relation.Binary.PropositionalEquality using (_≢_)
 open import Relation.Nullary using (Dec; yes; no)
 open import Data.List.Base using ([]; _∷_)
 open CommutativeRing R using (Carrier; _+_; _*_; 0#; 1#; _≈_; refl; sym; trans; +-identityˡ; +-identityʳ; zeroˡ; zeroʳ)
@@ -37,6 +39,16 @@ coeff-pow-X (suc e) e′ = trans (at (X-shift (pow X e)) e′) (go e′)
   go : ∀ e′ → coeff (0# ∷ pow X e) e′ ≈ kron (suc e) e′
   go zero = refl
   go (suc e′) = coeff-pow-X e e′
+
+kron-refl : ∀ e → kron e e ≈ 1#
+kron-refl zero = refl
+kron-refl (suc e) = kron-refl e
+
+kron-neq : ∀ e e′ → e ≢ e′ → kron e e′ ≈ 0#
+kron-neq zero zero ne = ⊥-elim (ne ≡.refl)
+kron-neq zero (suc e′) _ = refl
+kron-neq (suc e) zero _ = refl
+kron-neq (suc e) (suc e′) ne = kron-neq e e′ (λ eq → ne (≡.cong suc eq))
 
 kron-off : ∀ e e′ → e < e′ → kron e e′ ≈ 0#
 kron-off zero (suc e′) _ = refl
