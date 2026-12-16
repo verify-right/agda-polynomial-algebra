@@ -13,6 +13,7 @@ import Data.Nat.Properties as NP
 import Relation.Binary.PropositionalEquality as ≡
 import Polynomial.IntegerSolver R as S
 open import Data.Empty using (⊥-elim)
+open import Data.Sum.Base using (inj₁; inj₂)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 
 sumN : ℕ → (ℕ → Carrier) → Carrier
@@ -92,3 +93,12 @@ bipush n C φ₁ φ₂ v =
 sumN-head : ∀ n (f : ℕ → Carrier) → sumN (suc n) f ≈ f 0 + sumN n (λ i → f (suc i))
 sumN-head zero f = trans (+-identityˡ _) (sym (+-identityʳ _))
 sumN-head (suc n) f = trans (+ᴿ-cong (sumN-head n f) refl) (+-assoc _ _ _)
+
+-- Extending a bounded sum by vanishing terms.
+sumN-ext : ∀ n m (f : ℕ → Carrier) → n ≤ m → (∀ e → n ≤ e → e < m → f e ≈ 0#) → sumN m f ≈ sumN n f
+sumN-ext n zero f ℕ.z≤n z = refl
+sumN-ext n (suc m) f n≤sm z with NP.m≤n⇒m<n∨m≡n n≤sm
+... | inj₂ ≡.refl = refl
+... | inj₁ n<sm with ℕ.s≤s⁻¹ n<sm
+...   | n≤m = trans (+ᴿ-cong (sumN-ext n m f n≤m (λ e ne e<m → z e ne (NP.m<n⇒m<1+n e<m))) (z m n≤m (NP.n<1+n m)))
+  (+-identityʳ _)
