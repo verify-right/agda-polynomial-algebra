@@ -10,8 +10,8 @@ module Polynomial.MixedRadixBasis {c ℓ} (R : CommutativeRing c ℓ) where
 
 open import Polynomial.ListRing R
 open import Polynomial.ListTaylor R using (minus; pow; taylor; plus; compose-cong)
-open import Polynomial.UnitNodeVanishing R using (Lt; coeff-minus)
-open import Polynomial.UnitNodeInterpolation R using (Bprod; Lt-+; Lt-·; Lt-cong; Lt-mono; Lt-minus)
+open import Polynomial.UnitNodeVanishing R using (Lt; coeff-minus; Unit; Sep; sep-nil; sep-cons; eval-minus)
+open import Polynomial.UnitNodeInterpolation R using (Bprod; Lt-+; Lt-·; Lt-cong; Lt-mono; Lt-minus; Unit-*; Unit-flip; Unit-cong; unit-Bprod)
 import Polynomial.HermiteJets R as HJ
 open CommutativeRing R using (Carrier; 0#; 1#; _+_; _*_; -_; _≈_; refl; sym; trans; zeroˡ; zeroʳ)
   renaming (*-cong to *ᴿ-cong; +-cong to +ᴿ-cong; +-identityʳ to +ᴿ-identityʳ; +-identityˡ to +ᴿ-identityˡ)
@@ -19,6 +19,7 @@ open import Level using (_⊔_)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _<_)
 import Data.Nat.Properties as NP
 open import Data.List.Relation.Unary.Any using (Any; here; there)
+open import Data.List.Relation.Unary.All using (All) renaming (_∷_ to _∷ᴬ_; [] to []ᴬ)
 import Relation.Binary.PropositionalEquality as ≡
 open import Data.List.Base using (List; []; _∷_; length)
 open import Data.Product.Base using (Σ; _×_; proj₁; proj₂)
@@ -98,3 +99,38 @@ mrb-jet-at : ∀ as a → (a∈ : Any (a ≈_) as) → ∀ u v →
   Σ Poly (λ H → coeff (taylor a (mrb u v as)) u ≈ eval (pow H u) a * eval (pow X v) a)
 mrb-jet-at as a a∈ u v with node-divides as a a∈
 ... | H ,, split = H ,, trans (at (compose-cong (plus a) (*-comm (pow X v) (pow (Bprod as) u))) u) (HJ.jet-at a (Bprod as) H split u (pow X v))
+
+-- With unit-separated nodes the cofactor H = G/(X − a) takes a unit value at a (H(a) = G′(a)).
+unit-of-member : ∀ b {as a} → All (λ x → Unit (x + (- b))) as → Any (a ≈_) as → Unit (a + (- b))
+unit-of-member b (u ∷ᴬ us) (here a≈x) = Unit-cong (+ᴿ-cong (sym a≈x) refl) u
+unit-of-member b (u ∷ᴬ us) (there a∈) = unit-of-member b us a∈
+
+node-divides-unit : ∀ {as} a → Sep as → Any (a ≈_) as →
+  Σ Poly (λ H → Bprod as ≈ₚ minus a *ₚ H × Unit (eval H a))
+node-divides-unit a sep-nil ()
+node-divides-unit {b ∷ bs} a (sep-cons us sep) (here a≈b) =
+  Bprod bs ,, *-cong (minus-cong (sym a≈b)) ≈-refl ,,
+  unit-Bprod a bs (all-flip us)
+  where
+  minus-cong : ∀ {x y} → x ≈ y → minus x ≈ₚ minus y
+  minus-cong e = cons-cong (CommutativeRing.-‿cong R e) ≈-refl
+  all-flip : ∀ {xs} → All (λ x → Unit (x + (- b))) xs → All (λ x → Unit (a + (- x))) xs
+  all-flip []ᴬ = []ᴬ
+  all-flip (u ∷ᴬ us′) = Unit-flip (Unit-cong (+ᴿ-cong refl (CommutativeRing.-‿cong R (sym a≈b))) u) ∷ᴬ all-flip us′
+node-divides-unit {b ∷ bs} a (sep-cons us sep) (there a∈) with node-divides-unit a sep a∈
+... | H ,, split ,, unit = minus b *ₚ H ,,
+  ≈-trans (*-cong {minus b} {minus b} {Bprod bs} {minus a *ₚ H} ≈-refl split)
+    (P.solve 3 (λ x y h → y :* (x :* h) := x :* (y :* h)) ≈-refl (minus a) (minus b) H) ,,
+  Unit-cong (sym (trans (eval-* (minus b) H a) (*ᴿ-cong (eval-minus b a) refl)))
+    (Unit-* (unit-of-member b us a∈) unit)
+
+unit-pow : ∀ {H a} → Unit (eval H a) → ∀ u → Unit (eval (pow H u) a)
+unit-pow uh zero = Unit-cong (sym (eval-const 1# _)) (1# ,, CommutativeRing.*-identityʳ R 1#)
+unit-pow {H} {a} uh (suc u) = Unit-cong (sym (eval-* H (pow H u) a)) (Unit-* uh (unit-pow uh u))
+
+-- Diagonal jet of G^u X^v at a node: (a unit) · aᵛ.
+mrb-jet-diag : ∀ {as} a → Sep as → Any (a ≈_) as → ∀ u v →
+  Σ Carrier (λ h → Unit h × coeff (taylor a (mrb u v as)) u ≈ h * eval (pow X v) a)
+mrb-jet-diag {as} a sep a∈ u v with node-divides-unit a sep a∈
+... | H ,, split ,, unit = eval (pow H u) a ,, unit-pow unit u ,,
+  trans (at (compose-cong (plus a) (*-comm (pow X v) (pow (Bprod as) u))) u) (HJ.jet-at a (Bprod as) H split u (pow X v))
