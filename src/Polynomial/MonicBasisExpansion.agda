@@ -8,6 +8,7 @@ open import Algebra.Bundles using (CommutativeRing)
 module Polynomial.MonicBasisExpansion {κ ℓ} (R : CommutativeRing κ ℓ) where
 
 open import Polynomial.ListRing R
+open import Polynomial.ListTaylor R using (plus)
 open import Polynomial.UnitNodeVanishing R using (Lt)
 open import Polynomial.UnitNodeInterpolation R using (Lt-cong)
 open import Polynomial.MixedRadixBasis R using (Monic)
@@ -98,3 +99,24 @@ expand b mon (suc D) p lt = step (expand b mon D q ltq)
         t0 = ln D (NP.≤-trans n≤d (NP.≤-pred d<D′))
         lnq : Lt n q
         lnq i n≤i = trans (coeff-q i) (trans (+ᴿ-cong (ln i n≤i) (*ᴿ-cong (neg-zero t0) refl)) (trans (+ᴿ-cong refl (zeroˡ _)) (+-identityˡ 0#)))
+
+------------------------------------------------------------------------
+-- Taylor coefficients of a linear combination.
+
+-- Σ_{d < D} f d.
+sumN : ℕ → (ℕ → Carrier) → Carrier
+sumN zero f = 0#
+sumN (suc D) f = sumN D f + f D
+
+sumN-cong : ∀ D {f g : ℕ → Carrier} → (∀ d → d < D → f d ≈ g d) → sumN D f ≈ sumN D g
+sumN-cong zero e = refl
+sumN-cong (suc D) e = +ᴿ-cong (sumN-cong D (λ d lt → e d (NP.m<n⇒m<1+n lt))) (e D (NP.n<1+n D))
+
+open import Polynomial.ListTaylor R using (taylor; compose-+; compose-·; compose-zero)
+
+taylor-lincomb : ∀ a D (c : ℕ → Carrier) (b : ℕ → Poly) j →
+  coeff (taylor a (lincomb D c b)) j ≈ sumN D (λ d → c d * coeff (taylor a (b d)) j)
+taylor-lincomb a zero c b j = refl
+taylor-lincomb a (suc D) c b j = trans (at (compose-+ (lincomb D c b) (c D · b D) (plus a)) j)
+  (trans (coeff-+ (taylor a (lincomb D c b)) (taylor a (c D · b D)) j)
+    (+ᴿ-cong (taylor-lincomb a D c b j) (trans (at (compose-· (c D) (b D) (plus a)) j) (coeff-· (c D) (taylor a (b D)) j))))
