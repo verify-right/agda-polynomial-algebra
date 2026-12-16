@@ -50,19 +50,20 @@ coeff-lincomb (suc D) c b j = trans (coeff-+ (lincomb D c b) (c D · b D) j) (+�
 
 module _ (b : ℕ → Poly) (D : ℕ) (mon : ∀ d → d < D → Monic d (b d)) where
 
+  -- Xᵉ = Σ_{d<D} c d · b d, with c triangular and its coefficients matching δ(e, ·).
+  Facts : ℕ → (ℕ → Carrier) → Set _
+  Facts e c = pow X e ≈ₚ lincomb D c b × (∀ d → e < d → d < D → c d ≈ 0#) × (∀ e′ → sumN D (λ d → c d * coeff (b d) e′) ≈ kron e e′)
+
   monomial-expansion : ∀ e → e < D →
-    Σ (ℕ → Carrier) λ c → (∀ d → e < d → d < D → c d ≈ 0#) × (∀ e′ → sumN D (λ d → c d * coeff (b d) e′) ≈ kron e e′)
+    Σ (ℕ → Carrier) λ c → Facts e c
   monomial-expansion e e<D with expand b D mon D NP.≤-refl (pow X e) lt
     where
     lt : Lt D (pow X e)
     lt i D≤i = trans (coeff-pow-X e i) (kron-off e i (NP.<-≤-trans e<D D≤i))
-  ... | c , eq , supp = c , (λ d e<d d<D → supp (suc e) (λ i se≤i → trans (coeff-pow-X e i) (kron-off e i se≤i)) d e<d d<D)
+  ... | c , eq , supp = c , eq , (λ d e<d d<D → supp (suc e) (λ i se≤i → trans (coeff-pow-X e i) (kron-off e i se≤i)) d e<d d<D)
     , λ e′ → trans (sym (coeff-lincomb D c b e′)) (trans (sym (at eq e′)) (coeff-pow-X e e′))
 
   -- The coefficients as one total function of (e, d); the facts hold for e < D.
-  Facts : ℕ → (ℕ → Carrier) → Set ℓ
-  Facts e c = (∀ d → e < d → d < D → c d ≈ 0#) × (∀ e′ → sumN D (λ d → c d * coeff (b d) e′) ≈ kron e e′)
-
   private
     pick : ∀ e → Dec (e < D) → ℕ → Carrier
     pick e (yes lt) = proj₁ (monomial-expansion e lt)
