@@ -9,6 +9,7 @@ module Polynomial.MonicBasisExpansion {κ ℓ} (R : CommutativeRing κ ℓ) wher
 
 open import Polynomial.ListRing R
 open import Polynomial.ListTaylor R using (plus)
+open import Polynomial.BoundedSum R using (sumN; sumN-cong)
 open import Polynomial.UnitNodeVanishing R using (Lt)
 open import Polynomial.UnitNodeInterpolation R using (Lt-cong)
 open import Polynomial.MixedRadixBasis R using (Monic)
@@ -53,9 +54,9 @@ choose-no (no _) _ = refl
 Expansion : (ℕ → Poly) → ℕ → Poly → Set (κ Level.⊔ ℓ)
 Expansion b D p = Σ (ℕ → Carrier) λ c → p ≈ₚ lincomb D c b × ∀ n → Lt n p → ∀ d → n ≤ d → d < D → c d ≈ 0#
 
-expand : ∀ (b : ℕ → Poly) → (∀ d → Monic d (b d)) → ∀ D p → Lt D p → Expansion b D p
-expand b mon zero p lt = (λ _ → 0#) , coeffs (λ i → lt i ℕ.z≤n) , λ n _ d _ ()
-expand b mon (suc D) p lt = step (expand b mon D q ltq)
+expand : ∀ (b : ℕ → Poly) (Dmax : ℕ) → (∀ d → d < Dmax → Monic d (b d)) → ∀ D → D ≤ Dmax → ∀ p → Lt D p → Expansion b D p
+expand b Dmax mon zero D≤ p lt = (λ _ → 0#) , coeffs (λ i → lt i ℕ.z≤n) , λ n _ d _ ()
+expand b Dmax mon (suc D) D≤ p lt = step (expand b Dmax mon D (NP.≤-trans (NP.n≤1+n D) D≤) q ltq)
   where
   t = coeff p D
   bD = b D
@@ -65,13 +66,13 @@ expand b mon (suc D) p lt = step (expand b mon D q ltq)
   ≡-coeff : ∀ {i} → D ≡.≡ i → coeff p i ≈ t
   ≡-coeff ≡.refl = refl
   ≡-top : ∀ {i} → D ≡.≡ i → coeff bD i ≈ 1#
-  ≡-top ≡.refl = Monic.top (mon D)
+  ≡-top ≡.refl = Monic.top (mon D D≤)
   neg-zero : t ≈ 0# → - t ≈ 0#
   neg-zero t0 = trans (sym (+-identityˡ (- t))) (trans (+ᴿ-cong (sym t0) refl) (CommutativeRing.-‿inverseʳ R t))
   ltq : Lt D q
   ltq i D≤i with NP.<-cmp D i
   ... | tri≈ _ eq _ = trans (coeff-q i) (trans (+ᴿ-cong (≡-coeff eq) (*ᴿ-cong refl (≡-top eq))) (RS.solve 1 (λ t → t RS.:+ (RS.:- t) RS.:* RS.con (+ 1) RS.:= RS.con (+ 0)) refl t))
-  ... | tri< a _ _ = trans (coeff-q i) (trans (+ᴿ-cong (lt i a) (trans (*ᴿ-cong refl (Monic.below (mon D) i a)) (zeroʳ _))) (+-identityˡ 0#))
+  ... | tri< a _ _ = trans (coeff-q i) (trans (+ᴿ-cong (lt i a) (trans (*ᴿ-cong refl (Monic.below (mon D D≤) i a)) (zeroʳ _))) (+-identityˡ 0#))
   ... | tri> _ _ b′ = ⊥-elim (NP.≤⇒≯ D≤i b′)
   step : Expansion b D q → Expansion b (suc D) p
   step (c′ , eq , sup) = c , eqp , supp
@@ -102,15 +103,6 @@ expand b mon (suc D) p lt = step (expand b mon D q ltq)
 
 ------------------------------------------------------------------------
 -- Taylor coefficients of a linear combination.
-
--- Σ_{d < D} f d.
-sumN : ℕ → (ℕ → Carrier) → Carrier
-sumN zero f = 0#
-sumN (suc D) f = sumN D f + f D
-
-sumN-cong : ∀ D {f g : ℕ → Carrier} → (∀ d → d < D → f d ≈ g d) → sumN D f ≈ sumN D g
-sumN-cong zero e = refl
-sumN-cong (suc D) e = +ᴿ-cong (sumN-cong D (λ d lt → e d (NP.m<n⇒m<1+n lt))) (e D (NP.n<1+n D))
 
 open import Polynomial.ListTaylor R using (taylor; compose-+; compose-·; compose-zero)
 
