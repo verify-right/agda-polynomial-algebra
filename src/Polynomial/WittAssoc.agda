@@ -224,3 +224,12 @@ SW-neg u i i<K = B.trans (W3.ghost-injective-upto i _ zeroS h i (Data.Nat.Proper
   h m m≤i = B.trans (ghost-SW u (negS u) m (lt-trans m≤i i<K))
     (B.trans (B.+-cong B.refl (ghost-negS u m))
     (B.trans (B.-‿inverseʳ _) (B.sym (ghost-zeroS m))))
+
+-- Annihilation: u ⊠ 0 = 0.
+PW-zero : ∀ u i → i < K → PW u zeroS i B.≈ B.0#
+PW-zero u i i<K = W3.ghost-injective-upto i _ zeroS h i (Data.Nat.Properties.≤-refl)
+  where
+  import Data.Nat.Properties
+  h : ∀ m → m ℕ.≤ i → W3.ghost m (PW u zeroS) B.≈ W3.ghost m zeroS
+  h m m≤i = B.trans (ghost-PW u zeroS m (lt-trans m≤i i<K))
+    (B.trans (B.*-cong B.refl (ghost-zeroS m)) (B.trans (B.zeroʳ _) (B.sym (ghost-zeroS m))))
