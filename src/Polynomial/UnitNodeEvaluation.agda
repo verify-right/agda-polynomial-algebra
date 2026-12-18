@@ -9,12 +9,13 @@
 open import Algebra.Bundles using (CommutativeRing)
 module Polynomial.UnitNodeEvaluation {c ℓ} (R : CommutativeRing c ℓ) where
 
-open import Polynomial.ListRing R using (Poly; _≈ₚ_; coeffs; coeff; coeff-+; coeff-·; eval; eval-+; eval-·; _+ₚ_; _·_)
+open import Polynomial.ListRing R using (Poly; _≈ₚ_; coeffs; coeff; coeff-+; coeff-·; eval; eval-+; eval-·; eval-zero; _+ₚ_; _·_)
 open import Polynomial.UnitNodeVanishing R using (Sep; Lt; zero-of-values)
 open import Polynomial.UnitNodeInterpolation R using (interp; Datum; nodes; Fits; Lt-+; Lt-·; Lt-mono)
-open CommutativeRing R using (ring; _≈_; _+_; _*_; -_; 0#; 1#; refl; sym; trans; +-cong; +-congˡ; -‿cong; -‿inverseʳ)
+open CommutativeRing R using (Carrier; ring; _≈_; _+_; _*_; -_; 0#; 1#; refl; sym; trans; +-cong; +-congˡ; *-congˡ; +-identityˡ; zeroʳ; -‿cong; -‿inverseʳ)
 open import Algebra.Properties.Ring ring using (-1*x≈-x; x∙y⁻¹≈ε⇒x≈y)
-open import Data.Nat.Base as ℕ using (ℕ)
+open import Data.Nat.Base as ℕ using (ℕ; z≤n; s≤s)
+open import Data.Fin.Base as Fin using (Fin; toℕ)
 import Data.Nat.Properties as NP
 open import Data.List.Base using (List; []; _∷_; length; map)
 import Data.List.Properties as LP
@@ -50,3 +51,25 @@ unique ps sep p q lp lq fp fq = coeffs λ n → x∙y⁻¹≈ε⇒x≈y _ _ (tra
     (Lt-+ {p = p} {q = (- 1#) · q} lp (Lt-· (- 1#) {q} lq))
   zero : difference p q ≈ₚ []
   zero = zero-of-values (nodes ps) sep (difference p q) lt (difference-vanishes p q ps fp fq)
+
+------------------------------------------------------------------------
+-- Coefficient-vector form: the d × (d+k) Vandermonde map is surjective.
+
+-- Σ_{κ<n} c κ · x^κ in Horner form.
+horner : ∀ n → (Fin n → Carrier) → Carrier → Carrier
+horner ℕ.zero c x = 0#
+horner (ℕ.suc n) c x = c Fin.zero + x * horner n (λ κ → c (Fin.suc κ)) x
+
+horner-zero : ∀ n x → horner n (λ _ → 0#) x ≈ 0#
+horner-zero ℕ.zero x = refl
+horner-zero (ℕ.suc n) x = trans (+-congˡ (trans (*-congˡ (horner-zero n x)) (zeroʳ x))) (+-identityˡ 0#)
+
+eval-horner : ∀ n p x → Lt n p → eval p x ≈ horner n (λ κ → coeff p (toℕ κ)) x
+eval-horner n [] x _ = sym (horner-zero n x)
+eval-horner ℕ.zero (a ∷ p) x lt = eval-zero {a ∷ p} x (coeffs λ m → lt m z≤n)
+eval-horner (ℕ.suc n) (a ∷ p) x lt = +-congˡ (*-congˡ (eval-horner n p x (λ m le → lt (ℕ.suc m) (s≤s le))))
+
+vandermonde-surjective : ∀ ps → Sep (nodes ps) → ∀ k →
+  Σ (Fin (length ps ℕ.+ k) → Carrier) λ c → All (λ d → horner (length ps ℕ.+ k) c (proj₁ d) ≈ proj₂ d) ps
+vandermonde-surjective ps sep k with surjective ps sep k
+... | P , lt , fit = (λ κ → coeff P (toℕ κ)) , All.map (λ {d} e → trans (sym (eval-horner _ P (proj₁ d) lt)) e) fit
