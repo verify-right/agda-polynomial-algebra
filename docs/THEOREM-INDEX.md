@@ -22,3 +22,12 @@ Migrated from agda-math (fc4e258) without change of statements; `Ring.IntegerSol
 | `Algebra.Polynomial.JetInterpolation` | Polynomials are determined by enough Hasse jets at distinct points. |
 
 `Ring.FiniteTable` supplies the finite coefficient tables used by the examples.
+
+## Euclidean arithmetic and quadratic orders
+
+Migrated from agda-math (fc4e258). `Ring.QuadraticOrder` contains `Ring.QuadraticExtension` (R[√d]) as t = 0, n = −d and is its replacement here.
+
+| Module | Summary |
+|---|---|
+| `Algebra.EuclideanGCD` | Extended Euclidean algorithm in any ring with a Euclidean division |
+| `Ring.QuadraticOrder` | Quadratic orders R[ω] with ω² = t ω − n |
