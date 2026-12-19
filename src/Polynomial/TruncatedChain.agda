@@ -31,7 +31,7 @@ open CommutativeRing R using (Carrier; _≈_; _+_; _*_; 0#; 1#; refl; sym; trans
 import Polynomial.ListRing R as B
 open B using (Poly; coeff; hd; tl; split; const; _+ₚ_; _*ₚ_; -ₚ_; _≈ₚ_; coeffs; at; coeff-*-cons; coeff-+; coeff-tl)
 import Data.Nat.Properties as NP
-open import Polynomial.ListTruncated R using (_≈[_]_; agree; low; truncated; refl′; sym′; trans′; lift; *-cong′; +-cong′; neg-cong′)
+open import Polynomial.ListTruncated R using (Xpow; _≈[_]_; agree; low; truncated; refl′; sym′; trans′; lift; *-cong′; +-cong′; neg-cong′)
 
 X : Poly
 X = 0# ∷ 1# ∷ []
@@ -240,3 +240,24 @@ val-div⁻ (suc n) p q d with zero? (hd p)
 ...   | zq , d′ with zero? (hd q)
 ...     | yes _ = s≤s (val-div⁻ n (tl p) (tl q) d′)
 ...     | no nzq = ⊥-elim (nzq zq)
+
+------------------------------------------------------------------------
+-- The monomials outside a principal ideal.
+-- Xᵏ ∈ (a) modulo Xⁿ exactly when val a ≤ k; so the monomials Xᵏ (k < n) not in (a) are those with k < val a.
+-- These val a monomials span R/(a) over K (not proved here); this module proves the membership criterion.
+
+val-Xpow : ¬ (1# ≈ 0#) → ∀ n k → k < n → val n (Xpow k) PE.≡ k
+val-Xpow nz1 zero k ()
+val-Xpow nz1 (suc n) zero lt with zero? 1#
+... | yes e = ⊥-elim (nz1 e)
+... | no _ = PE.refl
+val-Xpow nz1 (suc n) (suc k) (s≤s lt) with zero? 0#
+... | yes _ = PE.cong suc (val-Xpow nz1 n k lt)
+... | no nz = ⊥-elim (nz refl)
+
+-- Xᵏ lies in the ideal (a) mod Xⁿ iff val a ≤ k.
+monomial-in-ideal : (nz1 : ¬ (1# ≈ 0#)) → ∀ n a k → k < n → Div n a (Xpow k) → val n a ℕ.≤ k
+monomial-in-ideal nz1 n a k lt d = PE.subst (val n a ℕ.≤_) (val-Xpow nz1 n k lt) (val-div⁻ n a (Xpow k) d)
+
+ideal-contains-monomial : (nz1 : ¬ (1# ≈ 0#)) → ∀ n a k → k < n → val n a ℕ.≤ k → Div n a (Xpow k)
+ideal-contains-monomial nz1 n a k lt le = val-div n a (Xpow k) (PE.subst (val n a ℕ.≤_) (PE.sym (val-Xpow nz1 n k lt)) le)
