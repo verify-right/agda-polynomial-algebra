@@ -17,7 +17,7 @@ import Relation.Binary.PropositionalEquality as PE
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.List.Base using (List; []; _∷_)
 import Data.Integer.Base
-open import Data.Product.Base using (∃; _,_; Σ; proj₁; proj₂)
+open import Data.Product.Base using (∃; _,_; Σ; proj₁; proj₂; _×_)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Nullary using (¬_; yes; no)
 open import Relation.Nullary.Decidable using (Dec)
@@ -220,3 +220,23 @@ val-div (suc n) p q le with zero? (hd p)
   where absurd : ∀ {m} → suc m ℕ.≤ zero → ⊥
         absurd ()
 ...   | yes zq = lift-div n p q zp zq (val-div n (tl p) (tl q) (ℕ.s≤s⁻¹ le))
+
+-- If p = X·p′ divides q modulo Xⁿ⁺¹, then q = X·q′ and p′ divides q′ modulo Xⁿ.
+div-tl : ∀ n p q → hd p ≈ 0# → Div (suc n) p q → (hd q ≈ 0#) × Div n (tl p) (tl q)
+div-tl n p q zp (x , h) = hq , x , agree tailq
+  where
+  px : (p *ₚ x) ≈ₚ (0# ∷ (tl p *ₚ x))
+  px = B.≈-trans (B.*-congˡ x (cons0 p zp)) (B.≈-trans (B.*-assoc X (tl p) x) (B.≈-sym (shiftX (tl p *ₚ x))))
+  hq : hd q ≈ 0#
+  hq = trans (low h 0 (s≤s z≤n)) (at px 0)
+  tailq : ∀ i → i < n → coeff (tl q) i ≈ coeff (tl p *ₚ x) i
+  tailq i lt = trans (coeff-tl q i) (trans (low h (suc i) (s≤s lt)) (at px (suc i)))
+
+val-div⁻ : ∀ n p q → Div n p q → val n p ℕ.≤ val n q
+val-div⁻ zero p q _ = z≤n
+val-div⁻ (suc n) p q d with zero? (hd p)
+... | no _ = z≤n
+... | yes zp with div-tl n p q zp d
+...   | zq , d′ with zero? (hd q)
+...     | yes _ = s≤s (val-div⁻ n (tl p) (tl q) d′)
+...     | no nzq = ⊥-elim (nzq zq)
