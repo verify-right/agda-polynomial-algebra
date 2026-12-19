@@ -290,3 +290,53 @@ module _ (nz1 : ¬ (1# ≈ 0#)) (n : ℕ) (a : Poly) where
   -- the count over all n monomials is the valuation
   outside-total : outside n NP.≤-refl PE.≡ val n a
   outside-total = PE.trans (outside≡ n NP.≤-refl) (NP.m≤n⇒m⊓n≡m (val≤ n a))
+
+------------------------------------------------------------------------
+-- Spanning: every series is a multiple of a plus a remainder supported below val a.
+-- Together with `outside-total` this says R/(a) is spanned by the val a monomials X⁰,…,X^(val a − 1).
+
+Span : ℕ → Poly → Poly → Set _
+Span n a p = ∃ λ x → ∃ λ r → (p ≈[ n ] ((a *ₚ x) +ₚ r)) × (∀ i → val n a ℕ.≤ i → coeff r i ≈ 0#)
+
+-- a = X·a′ gives a·x = 0 ∷ (a′·x)
+head-shift : ∀ a x → hd a ≈ 0# → (a *ₚ x) ≈ₚ (0# ∷ (tl a *ₚ x))
+head-shift a x za = B.≈-trans (B.*-congˡ x (cons0 a za)) (B.≈-trans (B.*-assoc X (tl a) x) (B.≈-sym (shiftX (tl a *ₚ x))))
+
+span : ∀ n a p → Span n a p
+span zero a p = [] , [] , agree (λ i ()) , λ i _ → refl
+span (suc n) a p with zero? (hd a)
+... | no nz = x , [] , trans′ (proj₂ d) (lift (B.≈-sym (B.+-identityʳₚ (a *ₚ x)))) , λ i _ → refl
+  where d = unit-case n a p nz
+        x = proj₁ d
+... | yes za with span n (tl a) (tl p)
+...   | x , r′ , eq , van = x , (hd p ∷ r′) , agree go , vanish
+  where
+  ax = head-shift a x za
+  go : ∀ i → i < suc n → coeff p i ≈ coeff ((a *ₚ x) +ₚ (hd p ∷ r′)) i
+  go zero _ = sym (trans (coeff-+ (a *ₚ x) (hd p ∷ r′) 0) (trans (+ᴿ-cong (at ax 0) refl) (+-identityˡ (hd p))))
+  go (suc j) (s≤s lt) = sym (trans (coeff-+ (a *ₚ x) (hd p ∷ r′) (suc j))
+    (trans (+ᴿ-cong (at ax (suc j)) refl)
+       (sym (trans (sym (coeff-tl p j)) (trans (low eq j lt) (coeff-+ (tl a *ₚ x) r′ j))))))
+  vanish : ∀ i → suc (val n (tl a)) ℕ.≤ i → coeff (hd p ∷ r′) i ≈ 0#
+  vanish zero ()
+  vanish (suc j) le = van j (ℕ.s≤s⁻¹ le)
+
+-- Coefficients below the valuation vanish.
+below-val : ∀ n p i → i < val n p → coeff p i ≈ 0#
+below-val zero p i ()
+below-val (suc n) p i lt with zero? (hd p)
+... | no _ = ⊥-elim (NP.n≮0 lt)
+... | yes zp with i | lt
+...   | zero | _ = zp
+...   | suc j | s≤s lt′ = trans (sym (coeff-tl p j)) (below-val n (tl p) j lt′)
+
+-- Independence: a remainder supported below val a that lies in (a) is zero modulo Xⁿ.
+independent : ∀ n a r → (∀ i → val n a ℕ.≤ i → coeff r i ≈ 0#) → Div n a r → r ≈[ n ] []
+independent n a r supp d = agree go
+  where
+  vle : val n a ℕ.≤ val n r
+  vle = val-div⁻ n a r d
+  go : ∀ i → i < n → coeff r i ≈ coeff [] i
+  go i lt with i NP.<? val n a
+  ... | yes below = below-val n r i (NP.<-≤-trans below vle)
+  ... | no ¬below = supp i (NP.≮⇒≥ ¬below)
