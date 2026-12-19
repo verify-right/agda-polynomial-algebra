@@ -261,3 +261,32 @@ monomial-in-ideal nz1 n a k lt d = PE.subst (val n a ℕ.≤_) (val-Xpow nz1 n k
 
 ideal-contains-monomial : (nz1 : ¬ (1# ≈ 0#)) → ∀ n a k → k < n → val n a ℕ.≤ k → Div n a (Xpow k)
 ideal-contains-monomial nz1 n a k lt le = val-div n a (Xpow k) (PE.subst (val n a ℕ.≤_) (PE.sym (val-Xpow nz1 n k lt)) le)
+
+-- Counting the monomials X⁰,…,X^(m−1) (m ≤ n) that are not in the ideal (a): the count is min (val a) m.
+module _ (nz1 : ¬ (1# ≈ 0#)) (n : ℕ) (a : Poly) where
+  open import Relation.Nullary.Decidable using (map′)
+
+  mem? : ∀ k → k < n → Dec (Div n a (Xpow k))
+  mem? k lt = map′ (ideal-contains-monomial nz1 n a k lt) (monomial-in-ideal nz1 n a k lt) (val n a NP.≤? k)
+
+  outside : ∀ m → m ℕ.≤ n → ℕ
+  outside zero _ = zero
+  outside (suc m) le with mem? m le
+  ... | yes _ = outside m (NP.<⇒≤ le)
+  ... | no _ = suc (outside m (NP.<⇒≤ le))
+
+  outside≡ : ∀ m (le : m ℕ.≤ n) → outside m le PE.≡ val n a ℕ.⊓ m
+  outside≡ zero _ = PE.sym (NP.⊓-zeroʳ (val n a))
+  outside≡ (suc m) le with mem? m le
+  ... | yes d = PE.trans (outside≡ m (NP.<⇒≤ le)) (PE.sym (⊓-suc-≤ (monomial-in-ideal nz1 n a m le d)))
+    where
+    ⊓-suc-≤ : ∀ {v} → v ℕ.≤ m → v ℕ.⊓ suc m PE.≡ v ℕ.⊓ m
+    ⊓-suc-≤ h = PE.trans (NP.m≤n⇒m⊓n≡m (NP.≤-trans h (NP.n≤1+n m))) (PE.sym (NP.m≤n⇒m⊓n≡m h))
+  ... | no nd = PE.trans (PE.cong suc (outside≡ m (NP.<⇒≤ le))) (PE.sym (⊓-suc-> (NP.≰⇒> (λ h → nd (ideal-contains-monomial nz1 n a m le h)))))
+    where
+    ⊓-suc-> : ∀ {v} → m < v → v ℕ.⊓ suc m PE.≡ suc (v ℕ.⊓ m)
+    ⊓-suc-> {v} h = PE.trans (NP.m≥n⇒m⊓n≡n h) (PE.sym (PE.cong suc (NP.m≥n⇒m⊓n≡n (NP.<⇒≤ h))))
+
+  -- the count over all n monomials is the valuation
+  outside-total : outside n NP.≤-refl PE.≡ val n a
+  outside-total = PE.trans (outside≡ n NP.≤-refl) (NP.m≤n⇒m⊓n≡m (val≤ n a))
