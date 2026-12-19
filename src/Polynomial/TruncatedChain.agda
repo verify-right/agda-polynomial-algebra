@@ -13,6 +13,8 @@
 -- (principal ideal rings); here a direct constructive argument with the inverse computed by induction on n.
 open import Algebra.Bundles using (CommutativeRing)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; z≤n; s≤s; _<_)
+import Relation.Binary.PropositionalEquality as PE
+open import Data.Empty using (⊥; ⊥-elim)
 open import Data.List.Base using (List; []; _∷_)
 import Data.Integer.Base
 open import Data.Product.Base using (∃; _,_; Σ; proj₁; proj₂)
@@ -192,3 +194,29 @@ total (suc n) p q with zero? (hd p)
 ...   | yes zq with total n (tl p) (tl q)
 ...     | inj₁ d = inj₁ (lift-div n p q zp zq d)
 ...     | inj₂ d = inj₂ (lift-div n q p zq zp d)
+
+------------------------------------------------------------------------
+-- The valuation: the index of the first nonzero coefficient, or n if there is none.
+
+val : ℕ → Poly → ℕ
+val zero p = zero
+val (suc n) p with zero? (hd p)
+... | no _ = zero
+... | yes _ = suc (val n (tl p))
+
+val≤ : ∀ n p → val n p ℕ.≤ n
+val≤ zero p = z≤n
+val≤ (suc n) p with zero? (hd p)
+... | no _ = z≤n
+... | yes _ = s≤s (val≤ n (tl p))
+
+-- A smaller valuation means divisibility modulo Xⁿ.
+val-div : ∀ n p q → val n p ℕ.≤ val n q → Div n p q
+val-div zero p q _ = [] , agree λ i ()
+val-div (suc n) p q le with zero? (hd p)
+... | no nzp = unit-case n p q nzp
+... | yes zp with zero? (hd q)
+...   | no _ = ⊥-elim (absurd le)
+  where absurd : ∀ {m} → suc m ℕ.≤ zero → ⊥
+        absurd ()
+...   | yes zq = lift-div n p q zp zq (val-div n (tl p) (tl q) (ℕ.s≤s⁻¹ le))
