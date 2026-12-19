@@ -101,3 +101,31 @@ product n a b i j lt = go (j NP.≤? i)
   go : Dec (j ≤ i) → sumN n (λ k → tm a i k * tm b k j) ≈ tm (a *ₚ b) i j
   go (yes ji) = product-yes n a b i j lt ji
   go (no nji) = product-no n a b i j nji
+
+------------------------------------------------------------------------
+-- a ↦ tm a is additive and sends 1 to the identity.
+
+open import Polynomial.ListRing R using (_+ₚ_; const; coeff-+)
+open CommutativeRing R using (1#)
+
+tm-+ : ∀ a b i k → tm (a +ₚ b) i k ≈ tm a i k + tm b i k
+tm-+ a b i k = go (k NP.≤? i)
+  where
+  go : Dec (k ≤ i) → tm (a +ₚ b) i k ≈ tm a i k + tm b i k
+  go (yes ki) = trans (tm-in (a +ₚ b) i k ki) (trans (coeff-+ a b (i ∸ k)) (+ᴿ-cong (sym (tm-in a i k ki)) (sym (tm-in b i k ki))))
+  go (no nki) = trans (tm-out (a +ₚ b) i k nki) (sym (trans (+ᴿ-cong (tm-out a i k nki) (tm-out b i k nki)) (+-identityˡ 0#)))
+
+-- tm 1 is the identity matrix.
+tm-one-diag : ∀ i → tm (const 1#) i i ≈ 1#
+tm-one-diag i = trans (tm-in (const 1#) i i NP.≤-refl) (coeff-idx (const 1#) (NP.n∸n≡0 i))
+
+tm-one-off : ∀ i k → ¬ (i PE.≡ k) → tm (const 1#) i k ≈ 0#
+tm-one-off i k ne = go (k NP.≤? i)
+  where
+  go : Dec (k ≤ i) → tm (const 1#) i k ≈ 0#
+  go (no nki) = tm-out (const 1#) i k nki
+  go (yes ki) = trans (tm-in (const 1#) i k ki) (pos (i ∸ k) (λ e → ne (NP.≤-antisym (NP.m∸n≡0⇒m≤n e) ki)))
+    where
+    pos : ∀ m → ¬ (m PE.≡ 0) → coeff (const 1#) m ≈ 0#
+    pos zero nz = contradiction PE.refl nz
+    pos (suc m) _ = refl
