@@ -23,6 +23,18 @@ Migrated from agda-math (fc4e258) without change of statements; `Ring.IntegerSol
 
 `Ring.FiniteTable` supplies the finite coefficient tables used by the examples.
 
+`Algebra.Polynomial.Base` and `Algebra.Polynomial.Taylor` are the instances at propositional equality of `Polynomial.ListRing` and `Polynomial.ListTaylor`, which hold for any commutative ring with setoid equality.
+
+## Maps out of polynomials
+
+| Module | Summary |
+|---|---|
+| `Polynomial.Coefficients` | Coefficient lists over a monoid A, their equality and sum. |
+| `Polynomial.Elimination` | For a homomorphism v : A → M into a commutative monoid and an endomorphism T of M, exactly one map satisfies h 0 = 0, h(a + X·p) = v a + T(h p) (`unique`); it is additive (`Homomorphism`) and absorbs homomorphisms (`fusion`). |
+| `Polynomial.ListRing` | The commutative ring R[X]. `Substitution`: for a homomorphism φ : R → S into a semiring and x ∈ S commuting with every φ a, the map with h(a + X·p) = φ a + x·h p is a homomorphism of semirings. |
+| `Polynomial.ListEval` | Evaluation along a ring homomorphism, an instance of `Substitution`. |
+| `Polynomial.ListTaylor` | Composition, an instance of `Substitution`; Taylor expansion and multiplicity by jets. |
+
 ## Euclidean arithmetic and quadratic orders
 
 Migrated from agda-math (fc4e258). `Ring.QuadraticOrder` contains `Ring.QuadraticExtension` (R[√d]) as t = 0, n = −d and is its replacement here.
