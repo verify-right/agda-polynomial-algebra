@@ -31,3 +31,10 @@ _ : N θ sep 1 (fs fz) ≡ + 1
 _ = refl
 _ : sumF (λ j → N θ sep 1 j Data.Integer.Base.* eval H (θ j)) ≡ + 5
 _ = refl
+
+-- N·V = I at k = 1, m = 1: Σ_j N_{1j} θ_j = 1.
+_ : sumF (λ j → N θ sep 1 j Data.Integer.Base.* pow (θ j) 1) ≡ + 1
+_ = refl
+-- Σ_j N_{0j} θ_j = 0.
+_ : sumF (λ j → N θ sep 0 j Data.Integer.Base.* pow (θ j) 1) ≡ + 0
+_ = refl

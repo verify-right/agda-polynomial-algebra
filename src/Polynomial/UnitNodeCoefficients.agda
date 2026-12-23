@@ -9,6 +9,7 @@
 --   * `N·V = I`       : `inverse-vandermonde`, Σ_j N_{kj} θ_j^m = [k = m] for m < n (N is a right inverse of V_{jm} = θ_j^m);
 --   * `coeff-affine`  : for P of degree ≤ n−1 as a function of z, the coefficient of z^k in P(v + z·w) is Σ_j N_{kj} P(v + θ_j·w)
 --                       (stated for any function g of z of the form `eval H`).
+--   * `inverse-vandermonde`, `coeff-affine` (end of file) are proved from `coeff-extract` applied to monomials.
 -- Not claimed: the char-2 "merging" Lemma 13.6 of Kopparty–Moshkovitz–Zuiddam (a different statement; see CY-3).
 -- Reference: S. Lang, Algebra, rev. 3rd ed., GTM 211, Chapter IV, §1 (Lagrange interpolation).
 open import Algebra.Bundles using (CommutativeRing)
@@ -20,6 +21,7 @@ open import Polynomial.UnitNodeInterpolation R using (interp; Datum; nodes; Fits
 open import Polynomial.UnitNodeEvaluation R using (unique)
 open CommutativeRing R hiding (zero)
 open import Data.Nat.Base as ℕ using (ℕ; suc; z≤n)
+import Data.Nat.Properties as NP
 open import Data.Fin.Base as Fin using (Fin; toℕ)
 import Data.Fin.Properties as FinP
 open import Data.List.Base using (List; []; _∷_; length; tabulate; map)
@@ -126,3 +128,54 @@ module _ {n : ℕ} (θ : Fin n → Carrier) (sep : Sep (tabulate θ)) where
   coeff-extract H lH k = trans (at (reconstruct H lH) k)
     (trans (coeff-sumP (λ j → eval H (θ j) · basis j) k)
            (sumF-cong (λ j → trans (coeff-· (eval H (θ j)) (basis j) k) (*-comm _ _))))
+
+------------------------------------------------------------------------
+-- N·V = I and the affine corollary
+
+-- Powers and monomials.
+pow : Carrier → ℕ → Carrier
+pow x ℕ.zero = 1#
+pow x (suc m) = x * pow x m
+
+mono : ℕ → Poly
+mono ℕ.zero = 1# ∷ []
+mono (suc m) = 0# ∷ mono m
+
+eval-mono : ∀ m x → eval (mono m) x ≈ pow x m
+eval-mono ℕ.zero x = trans (+-cong refl (zeroʳ x)) (+-identityʳ 1#)
+eval-mono (suc m) x = trans (+-identityˡ _) (*-cong refl (eval-mono m x))
+
+-- Kronecker delta on ℕ.
+δℕ : ℕ → ℕ → Carrier
+δℕ ℕ.zero ℕ.zero = 1#
+δℕ ℕ.zero (suc m) = 0#
+δℕ (suc k) ℕ.zero = 0#
+δℕ (suc k) (suc m) = δℕ k m
+
+coeff-mono : ∀ m k → coeff (mono m) k ≈ δℕ k m
+coeff-mono ℕ.zero ℕ.zero = refl
+coeff-mono ℕ.zero (suc k) = refl
+coeff-mono (suc m) ℕ.zero = refl
+coeff-mono (suc m) (suc k) = coeff-mono m k
+
+Lt-mono : ∀ {m n} → m ℕ.< n → Lt n (mono m)
+Lt-mono {m} {n} m<n i n≤i = trans (coeff-mono m i) (δℕ-far m i (NP.≤-trans m<n n≤i))
+  where
+  δℕ-far : ∀ m i → m ℕ.< i → δℕ i m ≈ 0#
+  δℕ-far m ℕ.zero ()
+  δℕ-far ℕ.zero (suc i) _ = refl
+  δℕ-far (suc m) (suc i) (ℕ.s≤s p) = δℕ-far m i p
+
+module _ {n : ℕ} (θ : Fin n → Carrier) (sep : Sep (tabulate θ)) where
+
+  -- N·V = I: Σ_j N_{kj} θ_j^m = [k = m] for m < n.
+  inverse-vandermonde : ∀ m → m ℕ.< n → ∀ k → sumF (λ j → N θ sep k j * pow (θ j) m) ≈ δℕ k m
+  inverse-vandermonde m m<n k = trans
+    (sumF-cong (λ j → *-cong refl (sym (eval-mono m (θ j)))))
+    (trans (sym (coeff-extract θ sep (mono m) (Lt-mono m<n) k)) (coeff-mono m k))
+
+  -- Affine corollary: if g agrees with a polynomial H with fewer than n coefficients (for instance
+  -- g z = P(v + z·w) for P of degree < n), then coeff_k H = Σ_j N_{kj} g(θ_j).
+  coeff-affine : ∀ H → Lt n H → (g : Carrier → Carrier) → (∀ z → eval H z ≈ g z) →
+                 ∀ k → coeff H k ≈ sumF (λ j → N θ sep k j * g (θ j))
+  coeff-affine H lH g e k = trans (coeff-extract θ sep H lH k) (sumF-cong (λ j → *-cong refl (e (θ j))))
