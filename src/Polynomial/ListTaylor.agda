@@ -20,6 +20,7 @@ open import Algebra.Bundles using (CommutativeRing)
 module Polynomial.ListTaylor {c ℓ} (R : CommutativeRing c ℓ) where
 
 open import Polynomial.ListRing R
+open import Polynomial.Elimination (CommutativeRing.+-monoid R) using (Computes; homomorphism; fusion)
 open CommutativeRing R using (Carrier; _≈_; _+_; _*_; -_; 0#; 1#; refl; trans; +-identityʳ; +-identityˡ; zeroʳ; zeroˡ)
   renaming (+-cong to +ᴿ-cong)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; z≤n; s≤s)
@@ -43,51 +44,32 @@ compose (c ∷ p) g = const c +ₚ g *ₚ compose p g
 ------------------------------------------------------------------------
 -- Composition is a ring homomorphism in its first argument.
 
+-- For fixed g, p ↦ p(g) is the substitution A[X] → A[X] with a ↦ a and X ↦ g.
+
+private
+  module Composition g = Substitution (CommutativeRing.semiring polyRing) {φ = const}
+    (record { isNearSemiringHomomorphism = record
+      { +-isMonoidHomomorphism = homomorphism (λ e → cons-cong e ≈-refl) (λ a b → ≈-refl) (≈-sym (split []))
+      ; *-homo = λ a b → ≈-sym (≈-trans (*-comm (const a) (const b)) (*-const (const b) a)) } ; 1#-homo = ≈-refl })
+    g (λ a → *-comm (const a) g) {h = λ p → compose p g} (record { on-[] = ≈-refl ; on-∷ = λ a p → ≈-refl })
+
 compose-zero : ∀ {p} g → p ≈ₚ [] → compose p g ≈ₚ []
-compose-zero {[]} g z = ≈-refl
-compose-zero {c ∷ p} g z = begin
-  const c +ₚ g *ₚ compose p g    ≈⟨ +-cong (cons-cong (at z zero) ≈-refl) (*-congʳ g (compose-zero {p} g (coeffs λ n → at z (suc n)))) ⟩
-  const 0# +ₚ g *ₚ []            ≈⟨ +-cong (≈-sym (split [])) (*-zeroʳ g) ⟩
-  []                             ∎
+compose-zero g = Composition.vanishes g
 
 compose-cong : ∀ {p q} g → p ≈ₚ q → compose p g ≈ₚ compose q g
-compose-cong {[]} {q} g e = ≈-sym (compose-zero g (≈-sym e))
-compose-cong {a ∷ p} {[]} g e = compose-zero g e
-compose-cong {a ∷ p} {b ∷ q} g e = +-cong (cons-cong (≈-head e) ≈-refl) (*-congʳ g (compose-cong g (≈-tail e)))
+compose-cong g = Composition.cong g
 
 compose-+ : ∀ p q g → compose (p +ₚ q) g ≈ₚ compose p g +ₚ compose q g
-compose-+ [] q g = ≈-refl
-compose-+ (a ∷ p) [] g = ≈-sym (+-identityʳₚ _)
-compose-+ (a ∷ p) (b ∷ q) g = begin
-  const (a + b) +ₚ g *ₚ compose (p +ₚ q) g
-    ≈⟨ +-cong (cons-cong refl ≈-refl) (*-congʳ g (compose-+ p q g)) ⟩
-  (const a +ₚ const b) +ₚ g *ₚ (compose p g +ₚ compose q g)
-    ≈⟨ P.solve 5 (λ a b g u v → (a :+ b) :+ g :* (u :+ v) := (a :+ g :* u) :+ (b :+ g :* v)) ≈-refl (const a) (const b) g (compose p g) (compose q g) ⟩
-  (const a +ₚ g *ₚ compose p g) +ₚ (const b +ₚ g *ₚ compose q g) ∎
+compose-+ p q g = Composition.+-homo g p q
 
 compose-const : ∀ c g → compose (const c) g ≈ₚ const c
-compose-const c g = ≈-trans (+-cong ≈-refl (*-zeroʳ g)) (+-identityʳₚ (const c))
+compose-const c g = Composition.const-homo g c
 
 compose-· : ∀ c p g → compose (c · p) g ≈ₚ c · compose p g
-compose-· c [] g = ≈-refl
-compose-· c (a ∷ p) g = begin
-  const (c * a) +ₚ g *ₚ compose (c · p) g     ≈⟨ +-cong ≈-refl (*-congʳ g (compose-· c p g)) ⟩
-  const (c * a) +ₚ g *ₚ (c · compose p g)     ≈⟨ +-cong ≈-refl (*-· g c (compose p g)) ⟩
-  const (c * a) +ₚ c · (g *ₚ compose p g)     ≈⟨ ≈-sym (·-+ c (const a) (g *ₚ compose p g)) ⟩
-  c · (const a +ₚ g *ₚ compose p g)           ∎
+compose-· c p g = ≈-trans (Composition.·-homo g c p) (≈-trans (*-comm (const c) (compose p g)) (*-const (compose p g) c))
 
 compose-* : ∀ p q g → compose (p *ₚ q) g ≈ₚ compose p g *ₚ compose q g
-compose-* [] q g = ≈-refl
-compose-* (a ∷ p) q g = begin
-  compose (a · q +ₚ (0# ∷ p *ₚ q)) g
-    ≈⟨ compose-+ (a · q) (0# ∷ p *ₚ q) g ⟩
-  compose (a · q) g +ₚ (const 0# +ₚ g *ₚ compose (p *ₚ q) g)
-    ≈⟨ +-cong (compose-· a q g) (+-cong (≈-sym (split [])) (*-congʳ g (compose-* p q g))) ⟩
-  a · compose q g +ₚ ([] +ₚ g *ₚ (compose p g *ₚ compose q g))
-    ≈⟨ +-cong (≈-sym (≈-trans (*-comm (const a) (compose q g)) (*-const (compose q g) a))) ≈-refl ⟩
-  const a *ₚ compose q g +ₚ g *ₚ (compose p g *ₚ compose q g)
-    ≈⟨ P.solve 4 (λ a g u v → a :* v :+ g :* (u :* v) := (a :+ g :* u) :* v) ≈-refl (const a) g (compose p g) (compose q g) ⟩
-  (const a +ₚ g *ₚ compose p g) *ₚ compose q g ∎
+compose-* p q g = Composition.*-homo g p q
 
 compose-X : ∀ p → compose p X ≈ₚ p
 compose-X [] = ≈-refl
@@ -98,15 +80,11 @@ compose-X (a ∷ p) = begin
   a ∷ p                           ∎
 
 compose-assoc : ∀ p g h → compose (compose p g) h ≈ₚ compose p (compose g h)
-compose-assoc [] g h = ≈-refl
-compose-assoc (a ∷ p) g h = begin
-  compose (const a +ₚ g *ₚ compose p g) h
-    ≈⟨ compose-+ (const a) (g *ₚ compose p g) h ⟩
-  compose (const a) h +ₚ compose (g *ₚ compose p g) h
-    ≈⟨ +-cong (compose-const a h) (compose-* g (compose p g) h) ⟩
-  const a +ₚ compose g h *ₚ compose (compose p g) h
-    ≈⟨ +-cong ≈-refl (*-congʳ (compose g h) (compose-assoc p g h)) ⟩
-  const a +ₚ compose g h *ₚ compose p (compose g h) ∎
+compose-assoc p g h = fusion _ _ {h′ = λ p → compose p (compose g h)} (Composition.isMonoidHomomorphism h)
+  (*-congʳ (compose g h)) (λ a → compose-const a h) (λ q → compose-* g q h) composes composes p
+  where
+  composes : ∀ {g} → Computes (CommutativeRing.+-commutativeMonoid polyRing) const (g *ₚ_) (λ p → compose p g)
+  composes = record { on-[] = ≈-refl ; on-∷ = λ a p → ≈-refl }
 
 ------------------------------------------------------------------------
 -- Taylor expansion.
