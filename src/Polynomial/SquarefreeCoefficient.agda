@@ -119,14 +119,13 @@ sq-one-other zero [] ne = ⊥-elim (ne P.refl)
 sq-one-other (suc n) (false ∷ s) ne = sq-one-other n s (λ e → ne (P.cong (false ∷_) e))
 sq-one-other (suc n) (true ∷ s) ne = sq-0 n s
 
-private
-  -- Setting then clearing a coordinate that was clear returns the vector.
-  unset : ∀ {n} (v : Vec Bool n) (a : Fin n) → lookup v a ≡ false → (v [ a ]≔ true) [ a ]≔ false ≡ v
-  unset v a e = P.trans ([]≔-idempotent {x = true} {y = false} v a) (P.trans (P.cong (v [ a ]≔_) (P.sym e)) ([]≔-lookup v a))
+-- Setting then clearing a coordinate that was clear returns the vector.
+unset : ∀ {n} (v : Vec Bool n) (a : Fin n) → lookup v a ≡ false → (v [ a ]≔ true) [ a ]≔ false ≡ v
+unset v a e = P.trans ([]≔-idempotent {x = true} {y = false} v a) (P.trans (P.cong (v [ a ]≔_) (P.sym e)) ([]≔-lookup v a))
 
-  -- Clearing a set coordinate and setting it again returns the vector.
-  reset : ∀ {n} (v : Vec Bool n) (a : Fin n) → lookup v a ≡ true → v ≡ (v [ a ]≔ false) [ a ]≔ true
-  reset v a e = P.sym (P.trans ([]≔-idempotent {x = false} {y = true} v a) (P.trans (P.cong (v [ a ]≔_) (P.sym e)) ([]≔-lookup v a)))
+-- Clearing a set coordinate and setting it again returns the vector.
+reset : ∀ {n} (v : Vec Bool n) (a : Fin n) → lookup v a ≡ true → v ≡ (v [ a ]≔ false) [ a ]≔ true
+reset v a e = P.sym (P.trans ([]≔-idempotent {x = false} {y = true} v a) (P.trans (P.cong (v [ a ]≔_) (P.sym e)) ([]≔-lookup v a)))
 
 -- x^K has the single squarefree coefficient 1, at supp K.
 sq-monomial-self : ∀ {n j} (K : Vec (Fin n) j) → Distinct K → sq _ (xK K) (supp K) R.≈ R.1#
