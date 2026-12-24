@@ -30,6 +30,7 @@ Migrated from agda-math (fc4e258) without change of statements; `Ring.IntegerSol
 | Module | Summary |
 |---|---|
 | `Polynomial.Coefficients` | Coefficient lists over a monoid A, their equality and sum. |
+| `Algebra.BoundedSum` | A function with S 0 f = ε and S (n+1) f = S n f ∙ f n in a monoid is unique (`unique`). A relation that holds between terms, and is compatible with ε and ∙, holds between sums (`related`); congruence, monotonicity, homomorphic images and closure follow. In a commutative monoid, sums are additive (`∙-homo`) and can be exchanged (`swap`). |
 | `Polynomial.Elimination` | For a homomorphism v : A → M into a commutative monoid and an endomorphism T of M, exactly one map satisfies h 0 = 0, h(a + X·p) = v a + T(h p) (`unique`); it is additive (`Homomorphism`) and absorbs homomorphisms (`fusion`). |
 | `Polynomial.ListRing` | The commutative ring R[X]. `Substitution`: for a homomorphism φ : R → S into a semiring and x ∈ S commuting with every φ a, the map with h(a + X·p) = φ a + x·h p is a homomorphism of semirings. |
 | `Polynomial.ListEval` | Evaluation along a ring homomorphism, an instance of `Substitution`. |
