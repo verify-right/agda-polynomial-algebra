@@ -39,41 +39,27 @@ open import Polynomial.GhostLift A using (_∣ᴬ_) public
 ∣-self d x = x , refl
 
 -- ∑_{i<k} f i.
-∑ : ℕ → (ℕ → Carrier) → Carrier
-∑ zero f = 0#
-∑ (suc k) f = ∑ k f + f k
-
-∑-cong : ∀ k {f g} → (∀ i → i ℕ.< k → f i ≈ g i) → ∑ k f ≈ ∑ k g
-∑-cong zero h = refl
-∑-cong (suc k) h = +-cong (∑-cong k (λ i i<k → h i (ℕ.s≤s (Data.Nat.Properties.<⇒≤ i<k)))) (h k (Data.Nat.Properties.n<1+n k))
-  where import Data.Nat.Properties
-
-∑-add : ∀ k f g → ∑ k (λ i → f i + g i) ≈ ∑ k f + ∑ k g
-∑-add zero f g = sym (+-identityˡ 0#)
-∑-add (suc k) f g = trans (+-cong (∑-add k f g) refl) (solve 4 (λ a b u v → (a :+ b) :+ (u :+ v) := (a :+ u) :+ (b :+ v)) refl (∑ k f) (∑ k g) (f k) (g k))
+open import Polynomial.BoundedSum A public using ()
+  renaming (sumN to ∑; sumN-cong to ∑-cong; sumN-+ to ∑-add; sumN-scale to ∑-scale)
+open import Polynomial.BoundedSum A using (sumN-rules)
+open import Algebra.BoundedSum using (hom; module Laws)
+open import Polynomial.Elimination +-monoid using (homomorphism)
 
 ∑-neg : ∀ k f → ∑ k (λ i → - f i) ≈ - ∑ k f
-∑-neg zero f = solve 0 (con (+ 0) := :- con (+ 0)) refl
-∑-neg (suc k) f = trans (+-cong (∑-neg k f) refl) (solve 2 (λ a b → :- a :+ :- b := :- (a :+ b)) refl (∑ k f) (f k))
+∑-neg k f = sym (hom +-monoid +-monoid sumN-rules sumN-rules (homomorphism -‿cong
+  (λ x y → solve 2 (λ a b → :- (a :+ b) := :- a :+ :- b) refl x y) (solve 0 (:- con (+ 0) := con (+ 0)) refl)) k f)
 
 ∑-sub : ∀ k f g → ∑ k f - ∑ k g ≈ ∑ k (λ i → f i - g i)
 ∑-sub k f g = trans (+-cong refl (sym (∑-neg k g))) (sym (∑-add k f (λ i → - g i)))
 
-∑-scale : ∀ k c f → c * ∑ k f ≈ ∑ k (λ i → c * f i)
-∑-scale zero c f = zeroʳ c
-∑-scale (suc k) c f = trans (distribˡ c (∑ k f) (f k)) (+-cong (∑-scale k c f) refl)
-
 ∣-∑ : ∀ k d f → (∀ i → i ℕ.< k → d ∣ᴬ f i) → d ∣ᴬ ∑ k f
-∣-∑ zero d f h = ∣-zero d
-∣-∑ (suc k) d f h = ∣-add (∣-∑ k d f (λ i i<k → h i (ℕ.s≤s (Data.Nat.Properties.<⇒≤ i<k)))) (h k (Data.Nat.Properties.n<1+n k))
-  where import Data.Nat.Properties
+∣-∑ k d f = Laws.closed +-monoid sumN-rules (d ∣ᴬ_) (λ e → ∣-cong (sym e)) (∣-zero d) ∣-add k
 
 -- A ring homomorphism σ : A → A commutes with ∑.
 module _ (σ : Carrier → Carrier) (σ-hom : IsRingHomomorphism rawRing rawRing σ) where
   private module H = IsRingHomomorphism σ-hom
   ∑-hom : ∀ k f → σ (∑ k f) ≈ ∑ k (λ i → σ (f i))
-  ∑-hom zero f = H.0#-homo
-  ∑-hom (suc k) f = trans (H.+-homo (∑ k f) (f k)) (+-cong (∑-hom k f) refl)
+  ∑-hom = hom +-monoid +-monoid sumN-rules sumN-rules H.+-isMonoidHomomorphism
 
 -- a ≈ b + d·w  ⇒  d ∣ a − b.
 ∣-from-cong : ∀ {d a b} w → a ≈ b + d * w → d ∣ᴬ (a - b)
