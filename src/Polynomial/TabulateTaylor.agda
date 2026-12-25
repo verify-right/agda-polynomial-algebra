@@ -14,27 +14,30 @@ open CommutativeRing R using (Carrier; 0#; 1#; _+_; _*_; -_; _≈_; refl; sym; t
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin; zero; suc; toℕ)
 open import Data.List.Base using (List; []; _∷_; tabulate)
+import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring R) as Sum
+open import Algebra.Properties.Ring (CommutativeRing.ring R) using (-1*x≈-x)
 import Polynomial.IntegerSolver R as S
 open S using (_:=_; _:+_; _:*_)
 open import Relation.Binary.Reasoning.Setoid (CommutativeRing.setoid R)
 
--- Finite sums indexed by Fin d.
+-- Finite sums indexed by Fin d: the standard library's `sum` with d explicit.
 csum : ∀ d → (Fin d → Carrier) → Carrier
-csum zero    f = 0#
-csum (suc d) f = f zero + csum d (λ k → f (suc k))
+csum d = Sum.sum {d}
 
 csum-cong : ∀ d {f g : Fin d → Carrier} → (∀ k → f k ≈ g k) → csum d f ≈ csum d g
-csum-cong zero    e = refl
-csum-cong (suc d) e = +ᴿ-cong (e zero) (csum-cong d (λ k → e (suc k)))
+csum-cong d = Sum.sum-cong-≋ {d}
 
 csum-+ : ∀ d (f g : Fin d → Carrier) → csum d (λ k → f k + g k) ≈ csum d f + csum d g
-csum-+ zero f g = sym (+ᴿ-identityʳ 0#)
-csum-+ (suc d) f g = trans (+ᴿ-cong refl (csum-+ d (λ k → f (suc k)) (λ k → g (suc k))))
-  (S.solve 4 (λ a b c d → (a :+ c) :+ (b :+ d) := (a :+ b) :+ (c :+ d)) refl (f zero) (csum d (λ k → f (suc k))) (g zero) (csum d (λ k → g (suc k))))
+csum-+ d = Sum.∑-distrib-+ {d}
 
 csum-* : ∀ d x (f : Fin d → Carrier) → csum d (λ k → x * f k) ≈ x * csum d f
-csum-* zero x f = sym (zeroʳ x)
-csum-* (suc d) x f = trans (+ᴿ-cong refl (csum-* d x (λ k → f (suc k)))) (sym (distribˡᴿ x (f zero) (csum d (λ k → f (suc k)))))
+csum-* d x f = sym (Sum.*-distribˡ-sum {d} x f)
+
+csum-zero : ∀ d → csum d (λ _ → 0#) ≈ 0#
+csum-zero = Sum.sum-replicate-zero
+
+csum-neg : ∀ d (f : Fin d → Carrier) → csum d (λ k → - f k) ≈ - csum d f
+csum-neg d f = trans (csum-cong d (λ k → sym (-1*x≈-x (f k)))) (trans (csum-* d (- 1#) f) (-1*x≈-x _))
 
 -- A coefficient sequence shifted up by one place.
 shiftc : (ℕ → Carrier) → ℕ → Carrier
@@ -48,10 +51,6 @@ coeff-plus a q j = trans (coeff-*-cons a (1# ∷ []) q j) (+ᴿ-cong refl (low j
   low : ∀ j → coeff (0# ∷ (1# ∷ []) *ₚ q) j ≈ shiftc (coeff q) j
   low zero = refl
   low (suc j) = at (*-identityˡ q) j
-
-csum-zero : ∀ d → csum d (λ _ → 0#) ≈ 0#
-csum-zero zero = refl
-csum-zero (suc d) = trans (+ᴿ-cong refl (csum-zero d)) (+ᴿ-identityʳ 0#)
 
 -- Monomials: taylor a Xᵏ⁺¹ = (X + a)·taylor a Xᵏ.
 taylor-pow-suc : ∀ a m → taylor a (pow X (suc m)) ≈ₚ plus a *ₚ taylor a (pow X m)
@@ -103,10 +102,6 @@ taylor-tabulate a (suc d) c j = begin
   term : ∀ k → c (suc k) * Tc a (suc k) j ≈ a * (c (suc k) * Tc a k j) + c (suc k) * shiftc (λ j′ → Tc a k j′) j
   term k = trans (*ᴿ-cong refl (trans (at (taylor-pow-suc a (toℕ k)) j) (coeff-plus a (taylor a (pow X (toℕ k))) j)))
     (S.solve 4 (λ x y z w → x :* (y :* z :+ w) := y :* (x :* z) :+ x :* w) refl (c (suc k)) a (Tc a k j) (shiftc (λ j′ → Tc a k j′) j))
-
-csum-neg : ∀ d (f : Fin d → Carrier) → csum d (λ k → - f k) ≈ - csum d f
-csum-neg zero f = trans (sym (CommutativeRing.-‿inverseʳ R 0#)) (+ᴿ-identityˡ (- 0#))
-csum-neg (suc d) f = trans (+ᴿ-cong refl (csum-neg d (λ k → f (suc k)))) (sym (S.solve 2 (λ x y → S.:- (x :+ y) := (S.:- x) :+ (S.:- y)) refl (f zero) (csum d (λ k → f (suc k)))))
 
 -- The jet map is additive: the Taylor coefficients of tabulate (x − y) are the differences.
 taylor-tabulate-sub : ∀ a d (x y : Fin d → Carrier) j →
