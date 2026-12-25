@@ -53,6 +53,12 @@ Central b q {I} S = ∀ {J : Set b} {Q : J → Set q} {T} → IsLinear Q T → (
 point : (i : I) → IsLinear (i ≡_) (λ f → f i)
 point i = record { local = λ h → h i refl ; +-homo = λ _ _ → ≈-refl ; scale = λ _ _ → ≈-refl }
 
+-- Restriction along a map h : J → I.
+pull : ∀ {I : Set a} {J : Set b} {P : I → Set p} {Q : J → Set q} {S} (h : I → J) → (∀ i → P i → Q (h i)) → IsLinear P S →
+  IsLinear Q (λ f → S (f ∘ h))
+pull h P⇒Q s = record { local = λ e → local s (λ i Pi → e (h i) (P⇒Q i Pi)) ; +-homo = λ f g → +-homo s _ _
+  ; scale = λ x f → scale s x _ }
+
 _⊗_ : {J : I → Set b} → Functional I → (∀ i → Functional (J i)) → Functional (Σ I J)
 (S ⊗ T) f = S (λ i → T i (λ j → f (i , j)))
 
