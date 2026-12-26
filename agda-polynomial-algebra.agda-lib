@@ -1,4 +1,4 @@
 name: agda-polynomial-algebra
 include: src
-depend: standard-library-2.4
+depend: standard-library-2.4 agda-refactor-shapes
 flags: -WnoUnsupportedIndexedMatch
