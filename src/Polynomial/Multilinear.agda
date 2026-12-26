@@ -57,15 +57,17 @@ indicator (false ∷ b) a (true ∷ y) = 0#
 indicator (true ∷ b) a (false ∷ y) = 0#
 indicator (true ∷ b) a (true ∷ y) = indicator b a y
 
-mle-cong : ∀ {n} {w w′ : Table n} → (∀ b → w b ≈ w′ b) → ∀ rs → mle w rs ≈ mle w′ rs
-mle-cong {zero} e [] = e []
-mle-cong {suc n} e (r ∷ rs) = +-cong (*-cong refl (mle-cong (λ b → e (false ∷ b)) rs))
-                                     (*-cong refl (mle-cong (λ b → e (true ∷ b)) rs))
+-- A relation that is preserved by every interpolation (1 - r) x + r y is
+-- preserved by mle.
+mle-preserves : ∀ {ℓ′} (_~_ : Carrier → Carrier → Set ℓ′) →
+  (∀ r {x x′ y y′} → x ~ x′ → y ~ y′ → ((1# - r) * x + r * y) ~ ((1# - r) * x′ + r * y′)) →
+  ∀ {n} {w w′ : Table n} → (∀ b → w b ~ w′ b) → ∀ rs → mle w rs ~ mle w′ rs
+mle-preserves _~_ step e [] = e []
+mle-preserves _~_ step e (r ∷ rs) =
+  step r (mle-preserves _~_ step (λ b → e (false ∷ b)) rs) (mle-preserves _~_ step (λ b → e (true ∷ b)) rs)
 
-mle-zero : ∀ {n} (rs : Vec Carrier n) → mle (λ _ → 0#) rs ≈ 0#
-mle-zero [] = refl
-mle-zero (r ∷ rs) = trans (+-cong (trans (*-cong refl (mle-zero rs)) (zeroʳ _))
-                                  (trans (*-cong refl (mle-zero rs)) (zeroʳ _))) (+-identityʳ 0#)
+mle-cong : ∀ {n} {w w′ : Table n} → (∀ b → w b ≈ w′ b) → ∀ rs → mle w rs ≈ mle w′ rs
+mle-cong = mle-preserves _≈_ (λ r p q → +-cong (*-congˡ p) (*-congˡ q))
 
 mle-+ : ∀ {n} (w w′ : Table n) rs → mle (λ b → w b + w′ b) rs ≈ mle w rs + mle w′ rs
 mle-+ w w′ [] = refl
@@ -83,16 +85,13 @@ mle-+ w w′ (r ∷ rs) = begin
   v₁ = mle (λ b → w′ (true ∷ b)) rs
 
 mle-scale : ∀ {n} a (w : Table n) rs → mle (λ b → a * w b) rs ≈ a * mle w rs
-mle-scale a w [] = refl
-mle-scale a w (r ∷ rs) = begin
-  (1# - r) * mle (λ b → a * w (false ∷ b)) rs + r * mle (λ b → a * w (true ∷ b)) rs
-    ≈⟨ +-cong (*-cong refl (mle-scale a _ rs)) (*-cong refl (mle-scale a _ rs)) ⟩
-  (1# - r) * (a * u₀) + r * (a * u₁)
-    ≈⟨ solve 5 (λ s r a u₀ u₁ → s :* (a :* u₀) :+ r :* (a :* u₁) := a :* (s :* u₀ :+ r :* u₁)) refl (1# - r) r a u₀ u₁ ⟩
-  a * ((1# - r) * u₀ + r * u₁) ∎
-  where
-  u₀ = mle (λ b → w (false ∷ b)) rs
-  u₁ = mle (λ b → w (true ∷ b)) rs
+mle-scale a w = mle-preserves (λ u v → u ≈ a * v)
+  (λ r {_} {x} {_} {y} p q → trans (+-cong (*-congˡ p) (*-congˡ q))
+    (solve 5 (λ s r a x y → s :* (a :* x) :+ r :* (a :* y) := a :* (s :* x :+ r :* y)) refl (1# - r) r a x y))
+  (λ _ → refl)
+
+mle-zero : ∀ {n} (rs : Vec Carrier n) → mle (λ _ → 0#) rs ≈ 0#
+mle-zero rs = trans (mle-cong (λ _ → sym (zeroˡ 0#)) rs) (trans (mle-scale 0# (λ _ → 0#) rs) (zeroˡ _))
 
 private
   one-minus-one : 1# - 1# ≈ 0#
