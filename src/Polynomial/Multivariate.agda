@@ -42,6 +42,7 @@ import Algebra.Properties.Group as GroupProps
 
 import Polynomial.ListRing as LR
 import Algebra.Morphism.Construct.Composition as Comp
+import Algebra.Morphism.Construct.Identity as Id
 
 const-hom : ∀ (Q : CommutativeRing c ℓ) → IsRingHomomorphism (CommutativeRing.rawRing Q) (CommutativeRing.rawRing (polyRing Q)) (LR.const Q)
 const-hom Q = M.isRingHom
@@ -127,6 +128,26 @@ module Eval {c′ ℓ′} (S : CommutativeRing c′ ℓ′) (φ : CommutativeRin
   ev-ρ-cong : ∀ n (ρ ρ′ : Fin n → S.Carrier) → (∀ i → ρ′ i S.≈ ρ i) → ∀ p → ev n p ρ′ S.≈ ev n p ρ
   ev-ρ-cong n ρ ρ′ e p = uniq n ρ (λ q → ev n q ρ′) (ev-hom n ρ′) (λ a → ev-embed n a ρ′) (λ i → S.trans (ev-var i ρ′) (e i)) p
 
+-- Fusion: a ring homomorphism h : S → T after evaluation in S is evaluation in T. As `ev` is the fold of the
+-- free commutative R-algebra on n variables, this is the fusion law of that fold.
+module Fusion {c₁ ℓ₁ c₂ ℓ₂} (S : CommutativeRing c₁ ℓ₁) (T : CommutativeRing c₂ ℓ₂)
+  {φ : CommutativeRing.Carrier R → CommutativeRing.Carrier S} (φ-hom : IsRingHomomorphism (CommutativeRing.rawRing R) (CommutativeRing.rawRing S) φ)
+  {ψ : CommutativeRing.Carrier R → CommutativeRing.Carrier T} (ψ-hom : IsRingHomomorphism (CommutativeRing.rawRing R) (CommutativeRing.rawRing T) ψ)
+  {h : CommutativeRing.Carrier S → CommutativeRing.Carrier T} (h-hom : IsRingHomomorphism (CommutativeRing.rawRing S) (CommutativeRing.rawRing T) h)
+  (h-φ : ∀ a → CommutativeRing._≈_ T (h (φ a)) (ψ a)) where
+
+  private
+    module S = CommutativeRing S
+    module T = CommutativeRing T
+    module H = IsRingHomomorphism h-hom
+    module ES = Eval S φ φ-hom
+    module ET = Eval T ψ ψ-hom
+
+  fusion : ∀ n {ρ : Fin n → S.Carrier} {σ : Fin n → T.Carrier} → (∀ i → h (ρ i) T.≈ σ i) →
+    ∀ p → h (ES.ev n p ρ) T.≈ ET.ev n p σ
+  fusion n {ρ} {σ} e = ET.uniq n σ (λ q → h (ES.ev n q ρ)) (Comp.isRingHomomorphism T.trans (ES.ev-hom n ρ) h-hom)
+    (λ a → T.trans (H.⟦⟧-cong (ES.ev-embed n a ρ)) (h-φ a)) (λ i → T.trans (H.⟦⟧-cong (ES.ev-var i ρ)) (e i))
+
 ------------------------------------------------------------------------
 -- Substitution p(σ₀,…,σ_{n−1}) of polynomials for the variables, and its laws.
 
@@ -149,16 +170,14 @@ subst-var n m σ i = E.ev-var m i σ
 subst-embed : ∀ n m (σ : Fin n → Poly m) a → ≈ᵐ m (subst n m (embed n a) σ) (embed m a)
 subst-embed n m σ a = E.ev-embed m n a σ
 
--- Substitution is functorial: p(σ)(τ) = p(σ(τ)).
+-- Substitution is associative: p(σ)(τ) = p(σ(τ)).
 subst-subst : ∀ n m k (p : Poly n) (σ : Fin n → Poly m) (τ : Fin m → Poly k) →
   ≈ᵐ k (subst m k (subst n m p σ) τ) (subst n k p (λ i → subst m k (σ i) τ))
-subst-subst n m k p σ τ = E.uniq k n (λ i → subst m k (σ i) τ) h hh hc hv p
-  where
-  h : Poly n → Poly k
-  h q = subst m k (subst n m q σ) τ
-  hh : IsRingHomomorphism (CommutativeRing.rawRing (Multi n)) (CommutativeRing.rawRing (Multi k)) h
-  hh = Comp.isRingHomomorphism (CommutativeRing.trans (Multi k)) (subst-hom n m σ) (subst-hom m k τ)
-  hc : ∀ a → ≈ᵐ k (h (embed n a)) (embed k a)
-  hc a = CommutativeRing.trans (Multi k) (IsRingHomomorphism.⟦⟧-cong (subst-hom m k τ) (subst-embed n m σ a)) (subst-embed m k τ a)
-  hv : ∀ i → ≈ᵐ k (h (var i)) (subst m k (σ i) τ)
-  hv i = IsRingHomomorphism.⟦⟧-cong (subst-hom m k τ) (subst-var n m σ i)
+subst-subst n m k p σ τ = Fusion.fusion (Multi m) (Multi k) (embed-hom m) (embed-hom k) (subst-hom m k τ) (subst-embed m k τ)
+  n (λ i → CommutativeRing.refl (Multi k)) p
+
+-- Substituting each variable for itself changes nothing. With `subst-var` and `subst-subst`, polynomials are
+-- a relative monad on Fin : ℕ → Set.
+subst-identity : ∀ n (p : Poly n) → ≈ᵐ n (subst n n p var) p
+subst-identity n p = sym (E.uniq n n var (λ q → q) (Id.isRingHomomorphism _ refl) (λ a → refl) (λ i → refl) p)
+  where open CommutativeRing (Multi n) using (refl; sym)

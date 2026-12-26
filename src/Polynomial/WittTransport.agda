@@ -18,9 +18,9 @@ module Polynomial.WittTransport (K n : ℕ) (prime : Prime (suc n))
 open import Data.Fin.Base using (Fin; splitAt; toℕ)
 open import Data.Sum.Base using ([_,_]′; _⊎_; inj₁; inj₂)
 import Relation.Binary.PropositionalEquality as ≡
-open import Polynomial.Multivariate ℤP.+-*-commutativeRing using (Multi; embed; var; subst; subst-hom; subst-var; subst-embed; module Eval)
+open import Polynomial.Multivariate ℤP.+-*-commutativeRing using (Multi; embed; var; embed-hom; module Eval)
 import Polynomial.WittAddition K n prime as W2
-import Polynomial.Multivariate
+import Polynomial.Multivariate ℤP.+-*-commutativeRing as MV
 private
   k2 = K ℕ.+ K
   k3 = (K ℕ.+ K) ℕ.+ K
@@ -39,7 +39,6 @@ PWT : (ℕ → T.Carrier) → (ℕ → T.Carrier) → ℕ → T.Carrier
 PWT u v i = ET.ev k2 (W2.P i) (ρT u v)
 
 import Polynomial.WittAssoc K n prime as WA
-import Algebra.Morphism.Construct.Composition as Comp
 
 module Nat (h : B.Carrier → T.Carrier)
   (h-hom : IsRingHomomorphism B.rawRing T.rawRing h)
@@ -51,19 +50,15 @@ module Nat (h : B.Carrier → T.Carrier)
   ... | inj₁ a = T.refl
   ... | inj₂ b = T.refl
 
+  -- h after evaluation at (u , v) is evaluation at (h ∘ u , h ∘ v).
+  ev-nat : ∀ u v F → h (WA.ev u v F) T.≈ ET.ev k2 F (ρT (λ j → h (u j)) (λ j → h (v j)))
+  ev-nat u v = MV.Fusion.fusion (Multi k3) T (embed-hom k3) φ-hom h-hom h-φ k2 (λ j → T.sym (ρ-nat u v j))
+
   SW-nat : ∀ u v i → h (WA.SW u v i) T.≈ SWT (λ j → h (u j)) (λ j → h (v j)) i
-  SW-nat u v i = T.trans (ET.uniq k2 (λ j → h (WA.ρ u v j)) (λ F → h (WA.ev u v F))
-      (Comp.isRingHomomorphism T.trans (WA.ev-hom u v) h-hom)
-      (λ a → T.trans (Hh.⟦⟧-cong (subst-embed k2 k3 (WA.ρ u v) a)) (h-φ a))
-      (λ j → Hh.⟦⟧-cong (subst-var k2 k3 (WA.ρ u v) j)) (W2.S i))
-    (ET.ev-ρ-cong k2 (ρT (λ j → h (u j)) (λ j → h (v j))) (λ j → h (WA.ρ u v j)) (λ j → T.sym (ρ-nat u v j)) (W2.S i))
+  SW-nat u v i = ev-nat u v (W2.S i)
 
   PW-nat : ∀ u v i → h (WA.PW u v i) T.≈ PWT (λ j → h (u j)) (λ j → h (v j)) i
-  PW-nat u v i = T.trans (ET.uniq k2 (λ j → h (WA.ρ u v j)) (λ F → h (WA.ev u v F))
-      (Comp.isRingHomomorphism T.trans (WA.ev-hom u v) h-hom)
-      (λ a → T.trans (Hh.⟦⟧-cong (subst-embed k2 k3 (WA.ρ u v) a)) (h-φ a))
-      (λ j → Hh.⟦⟧-cong (subst-var k2 k3 (WA.ρ u v) j)) (W2.P i))
-    (ET.ev-ρ-cong k2 (ρT (λ j → h (u j)) (λ j → h (v j))) (λ j → h (WA.ρ u v j)) (λ j → T.sym (ρ-nat u v j)) (W2.P i))
+  PW-nat u v i = ev-nat u v (W2.P i)
 
 ------------------------------------------------------------------------
 -- Dependence on the first K coordinates only.

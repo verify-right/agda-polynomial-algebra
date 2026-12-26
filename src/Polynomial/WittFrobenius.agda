@@ -1,8 +1,8 @@
 {-# OPTIONS --safe --without-K #-}
 -- Frobenius lifts: for a prime p and F ∈ ℤ[x₀,…,x_{n−1}],  F(x₀^p,…,x_{n−1}^p) ≡ F^p  (mod p).
--- Proof. Both sides are ring homomorphisms ℤ[x] → ℤ[x]/(p) (the left by `subst-hom`, the right by `frob-hom`) that
+-- Proof. Both sides are ring homomorphisms ℤ[x] → ℤ[x]/(p) (the left by `Fusion.fusion`, the right by `frob-hom`) that
 -- send each variable x_i to x_i^p and agree on the integers, where x ↦ x^p is the identity: an integer is a multiple
--- of 1 and `Algebra.Frobenius.fermat` holds in characteristic p. `Polynomial.Multivariate.Eval.uniq` identifies both
+-- of 1 and `Algebra.Frobenius.fermat` holds in characteristic p. The universal property `Polynomial.Multivariate.Eval.uniq` identifies both
 -- with evaluation at (x_i^p).
 -- Reference: M. Hazewinkel, "Witt vectors. Part 1", in Handbook of Algebra 6 (2009), §2 (the congruence F(x^p) ≡ F(x)^p).
 open import Data.Nat.Base using (ℕ; zero; suc)
@@ -20,7 +20,7 @@ import Polynomial.Multivariate as MV
 open import Polynomial.MkHom
 
 private module ℤR = CommutativeRing ℤP.+-*-commutativeRing
-open MV ℤP.+-*-commutativeRing using (Multi; Poly; embed; var; embed-hom; subst; subst-hom; subst-var; subst-embed; module E)
+open MV ℤP.+-*-commutativeRing using (Multi; Poly; embed; var; embed-hom; subst)
 
 private Q = Multi n
 private module Q = CommutativeRing Q
@@ -78,11 +78,6 @@ pow-agree x (suc k) = M.*-cong M.refl (pow-agree x k)
 
 -- F(x₀^p,…,x_{n−1}^p) ≡ F^p (mod p).
 frobenius-lift : ∀ (F : Q.Carrier) → subst n n F ρQ M.≈ frob F
-frobenius-lift F = M.trans (Ev.uniq n ρ (λ G → subst n n G ρQ) h2 hc2 hv2 F) (M.sym (Ev.uniq n ρ frob frob-hom φ-fermat (λ i → M.refl) F))
-  where
-  h2 : IsRingHomomorphism Q.rawRing M.rawRing (λ G → subst n n G ρQ)
-  h2 = Comp.isRingHomomorphism M.trans (subst-hom n n ρQ) I.proj-hom
-  hc2 : ∀ a → subst n n (embed n a) ρQ M.≈ φ a
-  hc2 a = I.lift (subst-embed n n ρQ a)
-  hv2 : ∀ i → subst n n (var i) ρQ M.≈ ρ i
-  hv2 i = M.trans (I.lift (subst-var n n ρQ i)) (M.sym (pow-agree (var i) p))
+frobenius-lift F = M.trans
+  (MV.Fusion.fusion ℤP.+-*-commutativeRing Q M (embed-hom n) φ-hom I.proj-hom (λ a → M.refl) n (λ i → M.sym (pow-agree (var i) p)) F)
+  (M.sym (Ev.uniq n ρ frob frob-hom φ-fermat (λ i → M.refl) F))
