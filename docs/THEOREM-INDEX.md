@@ -27,6 +27,7 @@ Migrated from agda-math (fc4e258) without change of statements; `Ring.IntegerSol
 | `Algebra.Polynomial.Taylor` | Composition, Taylor expansion at a point and multiplicity by jets. |
 | `Algebra.Polynomial.Leibniz` | Coefficients of products and the Leibniz rule for Hasse derivatives. |
 | `Algebra.Polynomial.HasseDeriv` | Hasse derivatives H_k g as polynomials (coefficients of g(X+T) in A[X][T]); Leibniz rule, H_0 = id, H_k does not raise the degree bound. |
+| `Algebra.Polynomial.HasseTaylor` | `eval (hasse k g) a ≡ coeff (taylor a g) k`; vanishing of H_k g at a for k < m gives (X − a)^m ∣ g. |
 | `Algebra.Polynomial.HasseClearing` | f^k · H_k(f^E X^j) = f^E · B with deg B ≤ k·deg f + j for k ≤ E; H_i(f^(i+r)) = f^r · A with deg A ≤ i·deg f. |
 | `Algebra.BinomialVanishing` | In a commutative ring, C(n,i)·1 = 0 for 0 < i < n implies (x+y)^n = x^n + y^n. |
 | `Algebra.Polynomial.FiniteFieldBinomial` | `binomial-vanishing-roots`: q distinct roots of a^q = a in an integral domain give C(q,i)·1 = 0 for 0 < i < q. |
