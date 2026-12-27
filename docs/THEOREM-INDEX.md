@@ -26,6 +26,7 @@ Migrated from agda-math (fc4e258) without change of statements; `Ring.IntegerSol
 | `Algebra.Polynomial.LinearRecurrence` | Linear recurrences of a finite sequence and Padé approximation. |
 | `Algebra.Polynomial.Taylor` | Composition, Taylor expansion at a point and multiplicity by jets. |
 | `Algebra.Polynomial.Leibniz` | Coefficients of products and the Leibniz rule for Hasse derivatives. |
+| `Algebra.Polynomial.HasseDeriv` | Hasse derivatives H_k g as polynomials (coefficients of g(X+T) in A[X][T]); Leibniz rule, H_0 = id, H_k does not raise the degree bound. |
 | `Algebra.Polynomial.Roots` | Roots with multiplicity: Σ mᵢ ≤ deg f. |
 | `Algebra.Polynomial.MultiplicityBound` | Sum of root multiplicities at unit-separated points, over any commutative |
 | `Algebra.Polynomial.JetInterpolation` | Polynomials are determined by enough Hasse jets at distinct points. |
