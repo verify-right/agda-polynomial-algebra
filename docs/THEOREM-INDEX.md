@@ -44,6 +44,7 @@ Migrated from agda-math (fc4e258) without change of statements; `Ring.IntegerSol
 | `Polynomial.ListRing` | The commutative ring R[X]. `Substitution`: for a homomorphism φ : R → S into a semiring and x ∈ S commuting with every φ a, the map with h(a + X·p) = φ a + x·h p is a homomorphism of semirings. |
 | `Polynomial.ListEval` | Evaluation along a ring homomorphism, an instance of `Substitution`. |
 | `Polynomial.ListTaylor` | Composition, an instance of `Substitution`; Taylor expansion and multiplicity by jets. |
+| `Polynomial.XqDigits` | Digits in base X^q: P₁(X, X^q) = P₂(X, X^q) with all X-degrees < q implies P₁ = P₂ in R[X][Y] (`digits-unique`); `subst` Y ↦ X^q is a ring homomorphism. |
 
 ## Euclidean arithmetic and quadratic orders
 
