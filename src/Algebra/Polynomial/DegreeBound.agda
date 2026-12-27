@@ -4,8 +4,8 @@
 -- `Below p n`: every coefficient of p from X^n on is zero, that is, deg p < n, where the zero polynomial is below every
 -- n. Unlike `Degree` it needs no decidable equality and no nonzero coefficient. Bounds of factors add up: deg p ≤ m and
 -- deg q < n give deg (p q) < m + n (`below-*`).
--- `Decidable` relates bounds and degrees. `Field` shows that a field has no zero divisors, so the degree of a divisor is
--- at most the degree of a nonzero multiple (`degree-∣`).
+-- `Decidable` relates bounds and degrees. `Field` shows that a field has no zero divisors, so deg pⁿ = n · deg p
+-- (`degree-power`) and the degree of a divisor is at most the degree of a nonzero multiple (`degree-∣`).
 -- Reference: S. Lang, Algebra, rev. 3rd ed., GTM 211, Springer, 2002, Chapter IV, §1.
 open import Algebra.Structures using (IsCommutativeRing)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_)
@@ -15,6 +15,7 @@ module Algebra.Polynomial.DegreeBound {A : Set}
   where
 
 open import Algebra.Polynomial.Base isRing
+open import Algebra.Polynomial.Congruence isRing using (power)
 open import Algebra.Bundles using (CommutativeRing)
 open CommutativeRing Ring using (zeroˡ; zeroʳ; +-identityˡ; +-identityʳ)
   renaming (*-assoc to *-assocᴬ; *-identityʳ to *-idʳᴬ)
@@ -119,3 +120,9 @@ module Decidable (_≟_ : DecidableEquality A) where
     degree-∣ {u} {p} {d} {e} U D (divides q eq) with view q
     ... | zero-poly z = ⊥-elim (degree-nonzero D (≈-trans eq (zero-* u z)))
     ... | degree k K _ = subst (d ≤_) (degree-unique (degree-cong (≈-sym eq) (degree-* K U)) D) (ℕP.m≤n+m d k)
+
+    -- deg pⁿ = n · deg p. Here 1 ≠ 0 because the leading coefficient of p is not 0.
+    degree-power : ∀ {p d} n → Degree p d → Degree (power p n) (n ℕ.* d)
+    degree-power {p} {d} zero D = degree-at (λ 1≡0 → leading D (trans (sym (*-idʳᴬ _)) (trans (cong (coeff p d *_) 1≡0) (zeroʳ _))))
+      (λ { (suc n) _ → refl })
+    degree-power (suc n) D = degree-* D (degree-power n D)

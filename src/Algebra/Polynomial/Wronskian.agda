@@ -8,8 +8,8 @@
 --   * A common divisor of a and a′, or of b and b′, divides W(a, b) (`W-divisorˡ`, `W-divisorʳ`).
 --   * W(aᵐ⁺¹, bⁿ⁺¹) = aᵐ bⁿ ((n + 1) a b′ − (m + 1) a′ b) (`W-power`).
 -- Reference: N. Snyder, "An alternate proof of Mason's theorem", Elem. Math. 55 (2000), 93–94.
--- Related formalization: Mathlib (35ec9f9683d3b0b7779e3c3cad1eee404e19498b) `Polynomial.wronskian`, `Polynomial.natDegree_wronskian_lt_add`,
---   `Polynomial.wronskian_eq_of_sum_zero` (Mathlib/RingTheory/Polynomial/Wronskian.lean).
+-- Related formalization: Mathlib (35ec9f9683d3b0b7779e3c3cad1eee404e19498b) `Polynomial.wronskian`,
+--   `Polynomial.natDegree_wronskian_lt_add`, `Polynomial.wronskian_eq_of_sum_zero` (Mathlib/RingTheory/Polynomial/Wronskian.lean).
 open import Algebra.Structures using (IsCommutativeRing)
 open import Relation.Binary.PropositionalEquality using (_≡_)
 module Algebra.Polynomial.Wronskian {A : Set}
@@ -41,6 +41,12 @@ W-cong e f = +-cong (*-cong e (deriv-cong f)) (neg-cong (*-cong (deriv-cong e) f
 
 W-swap : ∀ a b → W b a ≈ₚ -ₚ W a b
 W-swap a b = P.solve 4 (λ a a′ b b′ → b :* a′ :- b′ :* a := :- (a :* b′ :- a′ :* b)) ≈-refl a (a ′) b (b ′)
+
+W-zeroˡ : ∀ {a} b → a ≈ₚ [] → W a b ≈ₚ []
+W-zeroˡ b z = +-cong (zero-* (b ′) z) (neg-cong (zero-* b (deriv-cong z)))
+
+W-zeroʳ : ∀ {b} a → b ≈ₚ [] → W a b ≈ₚ []
+W-zeroʳ {b} a z = ≈-trans (W-swap b a) (neg-cong (W-zeroˡ a z))
 
 ------------------------------------------------------------------------
 -- The Wronskians of a, b and their sum.
