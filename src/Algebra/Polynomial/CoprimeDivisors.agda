@@ -2,8 +2,8 @@
 -- Divisors of coprime polynomials, over any commutative ring.
 --
 -- Coprimality is Bézout data 1 ≈ₚ s·a + t·b (`Congruence.Coprime`). It passes to divisors (`coprime-divisors`) and from
--- a, b to a, a + b (`coprime-sum`). Three pairwise coprime divisors of w have a product that divides w
--- (`three-divide`), and a divisor of b·c coprime to b divides c (`coprime-cancel`, Euclid's lemma).
+-- a, b to a, a + b and back (`coprime-sum`, `coprime-difference`). Three pairwise coprime divisors of w have a product
+-- that divides w (`three-divide`), and a divisor of b·c coprime to b divides c (`coprime-cancel`, Euclid's lemma).
 -- Reference: S. Lang, Algebra, rev. 3rd ed., GTM 211, Springer, 2002, Chapter II, §2 and §5.
 -- Related formalization: Mathlib (35ec9f9683d3b0b7779e3c3cad1eee404e19498b) `IsCoprime.dvd_of_dvd_mul_left`,
 --   `IsCoprime.mul_dvd` (Mathlib/RingTheory/Coprime/Basic.lean).
@@ -68,6 +68,14 @@ coprime-sum {a} {b} {c} h (bezout-data s t e) = bezout-data (s +ₚ (-ₚ t)) t 
   s *ₚ a +ₚ t *ₚ b                       ≈⟨ P.solve 4 (λ s t a b → s :* a :+ t :* b := (s :- t) :* a :+ t :* (a :+ b)) ≈-refl s t a b ⟩
   (s +ₚ (-ₚ t)) *ₚ a +ₚ t *ₚ (a +ₚ b)    ≈⟨ +-cong ≈-refl (*-congʳ t h) ⟩
   (s +ₚ (-ₚ t)) *ₚ a +ₚ t *ₚ c           ∎)
+
+-- The converse direction: 1 = s b + t (a + b) = t a + (s + t) b.
+coprime-difference : ∀ {a b c} → a +ₚ b ≈ₚ c → Coprime b c → Coprime a b
+coprime-difference {a} {b} {c} h (bezout-data s t e) = bezout-data t (s +ₚ t) (begin
+  const 1#                               ≈⟨ e ⟩
+  s *ₚ b +ₚ t *ₚ c                       ≈⟨ +-cong ≈-refl (*-congʳ t (≈-sym h)) ⟩
+  s *ₚ b +ₚ t *ₚ (a +ₚ b)                ≈⟨ P.solve 4 (λ s t a b → s :* b :+ t :* (a :+ b) := t :* a :+ (s :+ t) :* b) ≈-refl s t a b ⟩
+  t *ₚ a +ₚ (s +ₚ t) *ₚ b                ∎)
 
 -- Euclid's lemma: c = s a c + t b c.
 coprime-cancel : ∀ {a b c} → Coprime a b → a ∣ b *ₚ c → a ∣ c
