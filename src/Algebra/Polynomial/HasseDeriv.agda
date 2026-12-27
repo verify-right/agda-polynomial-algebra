@@ -8,7 +8,7 @@
 -- (`Polynomial.ListTaylor.compose-*` over the ring A[X]), the Leibniz rule is
 -- the formula for the coefficients of a product:
 --   H_k (g h) = Σ_{i ≤ k} H_i g · H_{k-i} h                       (`leibniz`).
--- Further laws: H_0 g = g (`hasse-zero`); deg H_k g ≤ deg g
+-- Linearity: `hasse-+`, `hasse-·`. Further laws: H_0 g = g (`hasse-zero`); deg H_k g ≤ deg g
 -- (`hasse-below`, with `Below` from `Algebra.Polynomial.DegreeBound`), and the
 -- recursion  H_{k+1}(c + X·q) = X·H_{k+1} q + H_k q  (`hasse-suc-cons`).
 -- Evaluating the coefficients at a point a gives the jets of
@@ -72,6 +72,23 @@ jet-* g h = Q.≈-trans (QT.compose-cong (QT.plus X) (M.map-* g h)) (QT.compose-
 -- The Leibniz rule.
 leibniz : ∀ k g h → hasse k (g *ₚ h) ≈ₚ BS.sumN polyRing (suc k) (λ i → hasse i g *ₚ hasse (k ∸ i) h)
 leibniz k g h = ≈-trans (Q.at (jet-* g h) k) (CP.coeff-* polyRing (jet g) (jet h) k)
+
+------------------------------------------------------------------------
+-- H_k is A-linear.
+
+jet-+ : ∀ g h → jet (g +ₚ h) Q.≈ₚ jet g Q.+ₚ jet h
+jet-+ g h = Q.≈-trans (QT.compose-cong (QT.plus X) (M.map-+ g h)) (QT.compose-+ (embed g) (embed h) (QT.plus X))
+
+hasse-+ : ∀ k g h → hasse k (g +ₚ h) ≈ₚ hasse k g +ₚ hasse k h
+hasse-+ k g h = ≈-trans (Q.at (jet-+ g h) k) (Q.coeff-+ (jet g) (jet h) k)
+
+jet-· : ∀ a g → jet (a · g) Q.≈ₚ const a Q.· jet g
+jet-· a g = Q.≈-trans (QT.compose-cong (QT.plus X) (M.map-· a g)) (QT.compose-· (const a) (embed g) (QT.plus X))
+
+-- H_k (a·g) = a·H_k g for a scalar a ∈ A.
+hasse-· : ∀ a k g → hasse k (a · g) ≈ₚ a · hasse k g
+hasse-· a k g = ≈-trans (Q.at (jet-· a g) k)
+  (≈-trans (Q.coeff-· (const a) (jet g) k) (≈-trans (*-comm (const a) (hasse k g)) (*-const (hasse k g) a)))
 
 ------------------------------------------------------------------------
 -- Recursion on the coefficients of g.
