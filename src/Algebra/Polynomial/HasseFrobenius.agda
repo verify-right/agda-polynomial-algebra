@@ -11,6 +11,7 @@
 --   H_c (X^(l·q)) = 0        for 0 < c < q        (`hasse-X-pow-q-zero`),
 -- and by the Leibniz rule, for k < q,
 --   H_k (g · X^(l·q)) = H_k g · X^(l·q)           (`hasse-mul-X-pow-q`).
+-- Also f^q = f(X^q) (`frobenius-poly`) when moreover a^q = a for all a in A.
 -- In Stepanov's method this lets the monomials X^(l·q) be treated as
 -- constants under the first q - 1 Hasse derivatives.
 -- Source: Mathlib/PaperLib `hasseDeriv_mul_X_pow_mul`-type step of Stepanov.lean
@@ -50,6 +51,11 @@ private
   module QS = IS Q.polyRing
 
 open import Algebra.Properties.Semiring.Exp (CommutativeRing.semiring Q.polyRing) using () renaming (_^_ to _^ᵠ_)
+open import Algebra.Properties.Semiring.Exp (CommutativeRing.semiring polyRing) using () renaming (_^_ to _^ᴿ_)
+open import Algebra.Properties.Semiring.Exp (CommutativeRing.semiring Ring) using () renaming (_^_ to _^ᴬ_)
+import Algebra.Properties.CommutativeSemiring.Exp (CommutativeRing.commutativeSemiring polyRing) as RExp
+open import Polynomial.ListTaylor Ring using (compose)
+open import Polynomial.ListRing Ring using (cons-decompose)
 
 ------------------------------------------------------------------------
 -- n · const a = const (n · a), in any polynomial ring.
@@ -199,3 +205,44 @@ module _ {m : ℕ} (van : BV.Vanishing Ring (suc m)) where
       where
       ≈-reflexive′ : ∀ {p r} → p ≡ r → p ≈ₚ r
       ≈-reflexive′ refl = ≈-refl
+
+------------------------------------------------------------------------
+-- f^q = f(X^q) when C(q, i)·1 = 0 for 0 < i < q and a^q = a on A.
+
+module _ {m : ℕ} (van : BV.Vanishing Ring (suc m)) (fix : ∀ a → a ^ᴬ suc m ≡ a) where
+
+  private
+    vanR : BV.Vanishing polyRing (suc m)
+    vanR i 0<i i<q = ≈-trans (ConstMult.const-× Ring (suc m C i) 1#) (coeffs λ { zero → van i 0<i i<q ; (suc k) → refl })
+
+    ^≈powR′ : ∀ x n → x RExp.^ n ≈ₚ pow x n
+    ^≈powR′ x zero = ≈-refl
+    ^≈powR′ x (suc n) = *-cong {x} {x} ≈-refl (^≈powR′ x n)
+
+    ^≈powR : ∀ x n → x ^ᴿ n ≈ₚ pow x n
+    ^≈powR x zero = ≈-refl
+    ^≈powR x (suc n) = *-cong {x} {x} ≈-refl (^≈powR x n)
+
+    -- (const c)^q = const c, using c^q = c
+    const-pow : ∀ c n → pow (const c) n ≈ₚ const (c ^ᴬ n)
+    const-pow c zero = ≈-refl
+    const-pow c (suc n) = ≈-trans (*-cong {const c} {const c} ≈-refl (const-pow c n)) (cons-cong (CommutativeRing.+-identityʳ Ring (c ⊗ (c ^ᴬ n))) ≈-refl)
+
+  ^ᴿ-cong : ∀ {x y} n → x ≈ₚ y → x ^ᴿ n ≈ₚ y ^ᴿ n
+  ^ᴿ-cong zero e = ≈-refl
+  ^ᴿ-cong (suc n) e = *-cong e (^ᴿ-cong n e)
+
+  frob : ∀ f → pow f (suc m) ≈ₚ compose f (pow X (suc m))
+  frob [] = zero-* {[]} (pow [] m) ≈-refl
+  frob (c ∷ p) =
+    ≈-trans (≈-sym (^≈powR (c ∷ p) (suc m)))
+    (≈-trans (^ᴿ-cong (suc m) (cons-decompose c p))
+    (≈-trans (BV.binomial-vanishing polyRing m vanR (const c) (X *ₚ p))
+    (+-cong {const c ^ᴿ suc m} {const c}
+       (≈-trans (^≈powR (const c) (suc m)) (≈-trans (const-pow c (suc m)) (cons-cong (fix c) ≈-refl)))
+       (≈-trans (RExp.^-distrib-* X p (suc m))
+         (*-cong {X RExp.^ suc m} {pow X (suc m)} (^≈powR′ X (suc m))
+           (≈-trans (^≈powR′ p (suc m)) (frob p)))))))
+
+  frobenius-poly : ∀ f → pow f (suc m) ≈ₚ compose f (pow X (suc m))
+  frobenius-poly = frob
