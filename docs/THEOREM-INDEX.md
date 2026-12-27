@@ -65,3 +65,5 @@ For a map f of finite sets and values w in a commutative monoid, `push f w j` fo
 | `Algebra.FibreFold.Power` | ∏_j (∏_{f i = j} w i)^(e j) = ∏_i (w i)^(e (f i)) (`regroup-×`) |
 | `Algebra.FibreFold.Adjunction` | In an idempotent commutative monoid ordered by x ≤ y ⇔ x = x ∙ y: a ≤ push f w ⇔ a ∘ f ≤ w (`adjunction`), the right Kan extension between ordered sets; the left one in the opposite order |
 | `Algebra.FibreFold.Pullback` | Pullback squares of finite sets, and their transpose |
+| `Algebra.FinMax` | Maximum of a finite family in ℕ (0 if empty): max f ≤ k ⇔ ∀ i, f i ≤ k (`max-≤`, `max-≤⁻¹`), `≤-max`, properties of all values pass to the maximum (`max-closed`) |
+| `Algebra.FinQuantifier` | Boolean `any` and `all` over Fin n with introduction, elimination and congruence. The image of f is ∃ along f of the full set (`image-push`); it is the smallest set containing every f x (`image-least`); image of a composite (`image-∘`) |
