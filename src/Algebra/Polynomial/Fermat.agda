@@ -35,7 +35,6 @@ open import Algebra.Polynomial.MasonStothers isField _≟_ inverse using (bound)
 open import Algebra.Polynomial.VanishingDerivative isField _≟_ inverse
 open import Algebra.Polynomial.Wronskian isField
 import Algebra.Polynomial.DegreeBound isField as Bound
-open Bound.Decidable _≟_ using (degree-below)
 open Bound.Decidable.Field _≟_ inverse using (degree-power)
 open import Algebra.Bundles using (CommutativeRing)
 open CommutativeRing Ring using (semiring; zeroʳ) renaming (*-identityʳ to *-idʳᴬ; +-identityʳ to +-idʳᴬ)
@@ -44,11 +43,10 @@ open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _+_; _≤_; _<_; _⊔_; 
 import Data.Nat.Properties as ℕP
 open import Data.Nat.Divisibility using (_∣?_) renaming (divides to dividesᴺ)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
-open import Data.List.Base using ([])
 open import Data.Product.Base using (_×_; _,_)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Empty using (⊥; ⊥-elim)
-open import Relation.Nullary using (¬_; yes; no)
+open import Relation.Nullary using (yes; no)
 open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; subst₂)
 
 private

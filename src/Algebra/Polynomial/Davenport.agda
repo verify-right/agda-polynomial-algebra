@@ -36,14 +36,13 @@ open import Algebra.Bundles using (CommutativeRing)
 open CommutativeRing Ring using (semiring)
 open import Algebra.Properties.Semiring.Mult semiring renaming (_×_ to infixr 8 _×ᴺ_) using ()
 import Polynomial.IntegerSolver polyRing as P
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _+_; _≤_; _<_; _⊔_; z≤n; s≤s)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _+_; _≤_; _⊔_; z≤n; s≤s)
 import Data.Nat.Properties as ℕP
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
-open import Data.List.Base using ([])
 open import Data.Product.Base using (_×_; _,_; proj₁)
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (¬_)
-open import Relation.Binary.PropositionalEquality using (refl; subst; subst₂)
+open import Relation.Binary.PropositionalEquality using (subst₂)
 
 private
   -- d, y, x are the degrees of f³ − g², g, f.

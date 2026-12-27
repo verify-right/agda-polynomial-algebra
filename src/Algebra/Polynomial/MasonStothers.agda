@@ -43,14 +43,14 @@ open Bound.Decidable _≟_ using (degree-below; below-degree; degree-neg)
 open Bound.Decidable.Field _≟_ inverse using (integral; degree-∣)
 open Deg.Domain integral using (degree-*)
 import Polynomial.IntegerSolver polyRing as P
-open import Data.Nat.Base using (ℕ; suc; _+_; _≤_; _<_; _⊔_; s≤s)
+open import Data.Nat.Base using (ℕ; suc; _+_; _≤_; _<_; _⊔_)
 import Data.Nat.Properties as ℕP
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Data.List.Base using ([])
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (¬_)
-open import Relation.Binary.PropositionalEquality using (refl; sym; subst; subst₂)
+open import Relation.Binary.PropositionalEquality using (sym; subst; subst₂)
 
 private
   -- The three bounds by two degrees give the bound for the maximum.

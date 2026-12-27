@@ -20,7 +20,7 @@ module Algebra.Polynomial.Wronskian {A : Set}
 open import Algebra.Polynomial.Base isRing hiding (_+_)
 open import Algebra.Polynomial.Congruence isRing using (power)
 open import Algebra.Polynomial.CoprimeDivisors isRing using (∣-+; ∣-*ˡ; ∣-*ʳ; ∣-neg)
-open import Algebra.Polynomial.DegreeBound isRing using (Below; below-+; below-neg; below-*; below-cong; below-mono)
+open import Algebra.Polynomial.DegreeBound isRing using (Below; below-+; below-neg; below-*; below-cong)
 open import Algebra.Polynomial.Derivative isRing
 open import Algebra.Bundles using (CommutativeRing)
 open CommutativeRing Ring using (semiring)

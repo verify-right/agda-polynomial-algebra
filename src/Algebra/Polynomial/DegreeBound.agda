@@ -26,7 +26,6 @@ import Data.Nat.Properties as ℕP
 open import Data.List.Base using ([]; _∷_; length)
 open import Data.Product.Base using (∃; proj₁; proj₂)
 open import Data.Empty using (⊥-elim)
-open import Relation.Nullary using (¬_)
 open import Relation.Binary.Definitions using (DecidableEquality; tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂; subst)
 
