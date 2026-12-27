@@ -14,6 +14,15 @@ Migrated from agda-math (fc4e258) without change of statements; `Ring.IntegerSol
 | `Algebra.Polynomial.Euclid` | Division with remainder, greatest common divisors and Bézout |
 | `Algebra.Polynomial.Coprime` | Coprime powers of linear factors at unit-separated points. |
 | `Algebra.Polynomial.RationalReconstruction` | Rational reconstruction and Padé approximation of polynomials over a |
+| `Algebra.Polynomial.DegreeBound` | Strict degree bounds; degrees of divisors and powers over a field. |
+| `Algebra.Polynomial.Derivative` | Formal derivative: linearity, product rule, power rule. |
+| `Algebra.Polynomial.CoprimeDivisors` | Divisors of coprime polynomials and Euclid's lemma. |
+| `Algebra.Polynomial.Wronskian` | W(a, b) = a b′ − a′ b: sums, degree bound, common divisors. |
+| `Algebra.Polynomial.MasonStothers` | abc for polynomials over a discrete field, with deg gcd(x, x′) instead of the radical. |
+| `Algebra.Polynomial.VanishingDerivative` | Vanishing derivatives and Wronskians; the least P with P·1 = 0. |
+| `Algebra.Polynomial.Contraction` | Every P-th coefficient of a polynomial; polynomials in X^P. |
+| `Algebra.Polynomial.Fermat` | aⁿ + bⁿ = cⁿ with a, b coprime, n ≥ 3 and n·1 ≠ 0 has only constant solutions. |
+| `Algebra.Polynomial.Davenport` | deg f + 2 ≤ 2 deg(f³ − g²) for coprime f, g with 3·1 ≠ 0 and f′ ≠ 0. |
 | `Algebra.Polynomial.LinearRecurrence` | Linear recurrences of a finite sequence and Padé approximation. |
 | `Algebra.Polynomial.Taylor` | Composition, Taylor expansion at a point and multiplicity by jets. |
 | `Algebra.Polynomial.Leibniz` | Coefficients of products and the Leibniz rule for Hasse derivatives. |
