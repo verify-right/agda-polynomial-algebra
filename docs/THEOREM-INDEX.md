@@ -53,3 +53,15 @@ Migrated from agda-math (fc4e258). `Ring.QuadraticOrder` contains `Ring.Quadrati
 |---|---|
 | `Algebra.EuclideanGCD` | Extended Euclidean algorithm in any ring with a Euclidean division |
 | `Ring.QuadraticOrder` | Quadratic orders R[ω] with ω² = t ω − n |
+
+## Folds over fibres
+
+For a map f of finite sets and values w in a commutative monoid, `push f w j` folds w i over all i with f i = j.
+
+| Module | Summary |
+|---|---|
+| `Algebra.FibreFold` | Functoriality (`push-id`, `push-∘`), total (`push-total`), dependence on the fibre only (`fibre-cong`), base change along a pullback (`beck-chevalley`). Covers sums and products over fibres. |
+| `Algebra.FibreFold.Homomorphism` | Homomorphisms commute with the fold (`natural`), change of variables (`regroup`) |
+| `Algebra.FibreFold.Power` | ∏_j (∏_{f i = j} w i)^(e j) = ∏_i (w i)^(e (f i)) (`regroup-×`) |
+| `Algebra.FibreFold.Adjunction` | In an idempotent commutative monoid ordered by x ≤ y ⇔ x = x ∙ y: a ≤ push f w ⇔ a ∘ f ≤ w (`adjunction`), the right Kan extension between ordered sets; the left one in the opposite order |
+| `Algebra.FibreFold.Pullback` | Pullback squares of finite sets, and their transpose |
