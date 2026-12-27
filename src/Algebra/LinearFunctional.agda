@@ -96,3 +96,8 @@ finite n = record { local = λ h → sum-cong-≋ (λ i → h i _) ; +-homo = �
 finite-central : ∀ n → Central b q {I = Fin n} sum
 finite-central zero t F = vanishes t (λ _ _ → ≈-refl)
 finite-central (suc n) t F = trans (+-homo t _ _) (+-congˡ (finite-central n t (λ i → F (suc i))))
+
+-- A linear functional commutes with linear combinations.
+combination : ∀ {J : Set b} {Q : J → Set q} {T} → IsLinear Q T → ∀ {n} (x : Fin n → Carrier) (F : Fin n → J → Carrier) →
+  T (λ j → sum (λ i → x i * F i j)) ≈ sum (λ i → x i * T (F i))
+combination t {n} x F = trans (finite-central n t (λ i j → x i * F i j)) (sum-cong-≋ (λ i → scale t (x i) (F i)))
