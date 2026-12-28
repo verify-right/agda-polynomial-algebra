@@ -75,3 +75,4 @@ For a map f of finite sets and values w in a commutative monoid, `push f w j` fo
 | `Algebra.FibreFold.Pullback` | Pullback squares of finite sets, and their transpose |
 | `Algebra.FinMax` | Maximum of a finite family in ℕ (0 if empty): max f ≤ k ⇔ ∀ i, f i ≤ k (`max-≤`, `max-≤⁻¹`), `≤-max`, properties of all values pass to the maximum (`max-closed`) |
 | `Algebra.FinQuantifier` | Boolean `any` and `all` over Fin n with introduction, elimination and congruence. The image of f is ∃ along f of the full set (`image-push`); it is the smallest set containing every f x (`image-least`); image of a composite (`image-∘`) |
+| `Algebra.PrimePowerBinomial` | For p prime and k = pᵃ·u with p ∤ u: p^(e ∸ a) ∣ C(pᵉ, k) (`prime-power-divides-choose`), and p ∣ C(pᵉ, k) if k < pᵉ (`prime-divides-choose`) |
