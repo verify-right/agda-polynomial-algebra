@@ -69,6 +69,7 @@ For a map f of finite sets and values w in a commutative monoid, `push f w j` fo
 |---|---|
 | `Algebra.FibreFold` | Functoriality (`push-id`, `push-∘`), total (`push-total`), dependence on the fibre only (`fibre-cong`), base change along a pullback (`beck-chevalley`). Covers sums and products over fibres. |
 | `Algebra.FibreFold.Homomorphism` | Homomorphisms commute with the fold (`natural`), change of variables (`regroup`) |
+| `Algebra.WordProduct` | Σ over words v of ∏ᵢ g i (vᵢ) = ∏ᵢ Σₓ g i x (`sum-product`), for any sum over words that satisfies `Algebra.WordSum.IsWordSum` |
 | `Algebra.FibreFold.Power` | ∏_j (∏_{f i = j} w i)^(e j) = ∏_i (w i)^(e (f i)) (`regroup-×`) |
 | `Algebra.FibreFold.Adjunction` | In an idempotent commutative monoid ordered by x ≤ y ⇔ x = x ∙ y: a ≤ push f w ⇔ a ∘ f ≤ w (`adjunction`), the right Kan extension between ordered sets; the left one in the opposite order |
 | `Algebra.FibreFold.Pullback` | Pullback squares of finite sets, and their transpose |
