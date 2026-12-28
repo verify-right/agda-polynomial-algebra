@@ -158,25 +158,17 @@ Together, `reconstruct`, `realize` and `product` give the isomorphism $R[X]/(X^n
 
 [Examples.agda](src/Polynomial/Examples.agda) computes $(1+X^3)(1+2X)=-1+2X+X^3$ in $\mathbb{Z}[X]/(X^4+1)$ by `refl`.
 
-## Provenance
+## Origins
 
-| Module | Source | Change |
+Lean code, papers and textbooks behind each module are in the Origin column of the [theorem index](docs/THEOREM-INDEX.md).
+
+| Module | Source | Relation |
 |---|---|---|
-| `Polynomial.Vector` | Quest 30 `Shared/VectorPolynomial.agda` (`eval`, `eval-cong`) and `Shared/Negacyclic.agda` (`_≈ᵖ_`) | Generalized from commutative rings at level zero to semirings at any level; `eval` written as a fold. |
-| `Polynomial.Division` | The `division` lemma of Quest 30 `PolynomialCRT/Newton.agda` | Quest 30 converted vectors to the dense `Poly` type of `DensePolynomial.agda` to reuse `DensePolynomialLaws.division`. The same two ring identities (`division-base`, `division-step`) are now proved on vectors, which removes the conversions `dense`, `dense-eval` and `quotient-eval`. |
-| `Polynomial.Newton` | Quest 30 `PolynomialCRT/Newton.agda` | Same definitions and theorem statements, generalized to any universe levels. |
-| `Polynomial.Convolution` | Quest 26 `Shared/AsymmetricConvolution.agda`, `Shared/PrefixEvaluation.agda`, `Shared/ConvolutionEvaluation.agda` | Sums over `Fin` are the standard library's `sum`, so `sum-fin-suc`, `sum-map` and `convolution-suc` hold by definition; `at` reads a vector instead of `toList`. |
-| `Polynomial.Negacyclic` | Quest 26 `Shared/Negacyclic.agda`, `Shared/ConvolutionSplit.agda`, `Shared/NegacyclicProductEvaluation.agda`, and `reduce`, `eval-negacyclic` from `Shared/VectorPolynomial.agda` | Local `lookup-tabulate`, `lookup-zip` and `sum-zero` replaced by `Data.Vec.Properties` and `Algebra.Properties.Monoid.Sum`. |
-| `Polynomial.Projection` | Quest 23 `PolynomialCRT/Projection.agda` and `Shared/MappedConvolutionEvaluation.agda` | `project-product` reuses `negacyclic-mul-eval` in the target ring. `split-map-eval`, used for the quadratic slots of ML-KEM, is derived from `convolution-map` and `full-convolution-eval`. |
-| `Polynomial.NegacyclicLaws` | `Shared/NegacyclicBilinear.agda` of the ML-KEM development | Restated for `Fin`-indexed sums with the standard library's `sum-cong-≋`, `∑-distrib-+` and `*-distribˡ-sum`; `mul-scale-right` added for Ajtai commitments. |
-| `Polynomial.CRT` | Quest 23 `PolynomialCRT/Reconstruction.agda` and `PolynomialCRT/Scalar.agda` | The identity homomorphism is the standard library's `Algebra.Morphism.Construct.Identity`. |
 | `Polynomial.Shift`, `Polynomial.Truncated` | §2 of [the paper][isp] (blocks) and `IsBlock` in [Blocks.lean] | Constructive statements over semirings; the Lean development states blocks over ℂ and proves only `IsBlock.reach`, `IsBlock.finrank_eq` and `IsBlock.pow_eq_zero`. |
 | `Polynomial.Intertwining`, `Polynomial.Perturbation` | Algebra behind `norm_pow_intertwine` and `norm_aeval_intertwine` in [Blocks.lean] | Constructive statements of the identities behind the Lean bounds, over bimodules; no Lean code is translated. |
 | `Polynomial.Homogeneous` | `homog`, `flagProd`, `homogenise` in [Lemma2Setup.lean] | Port of the statement, specialized from commuting elements of a ℂ-algebra to a commutative ring. Lean's degree bookkeeping is replaced by length-indexed vectors. |
 
 The Agda standard library has no coefficient-polynomial library. Its Horner normal forms in `Tactic.RingSolver.Core.Polynomial` are internal to the ring solver.
-
-`DensePolynomial.agda` and `DensePolynomialLaws.agda` occur unchanged in Quest 15, Quest 28 and Quest 30, and as `Ring.DensePolynomial*` in agda-sumcheck. `Poly n` there is isomorphic to `Vec Carrier (suc n)`.
 
 [Lagrange.lean]: https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/LinearAlgebra/Lagrange.lean
 [Div.lean]: https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/Algebra/Polynomial/Div.lean
