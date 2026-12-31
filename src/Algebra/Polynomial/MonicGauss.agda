@@ -35,10 +35,12 @@ open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Data.Bool.Base using (Bool; true; false)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Relation.Binary.Definitions using (Tri; tri<; tri≈; tri>)
 open import Data.List.Base using (List; []; _∷_)
 open import Function.Base using (_∘_)
 import Data.Nat.Properties as ℕP
 import Data.Fin.Properties as FinP
+import Data.Nat.Divisibility as DivN
 open import Algebra.Properties.Monoid.Sum ℕP.+-0-monoid using (sum)
 open import Algebra.FinSumSupport ℕP.+-0-monoid using (sum-single; sum-zeros)
 open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid
@@ -240,3 +242,186 @@ FN-eq N n le = trans step0 (trans step1 (trans step2 (trans step3 (trans step4 s
   step4 = sum-cong _ _ (λ f → per-monic N n le f)
   step5 : sum (λ (f : Fin (q ^ n)) → n) ≡ n ℕ.* q ^ n
   step5 = trans (sum-const (q ^ n) n) (ℕP.*-comm (q ^ n) n)
+
+------------------------------------------------------------------------
+-- Recursion in n: FN N (suc n) = q·FN N n + G N (suc n), where G N m counts the pairs with (j+1)(e+1) = m.
+
+-- k < suc n gives k ≤ n.
+≤-of-< : ∀ {k n} → k ℕ.< suc n → k ℕ.≤ n
+≤-of-< {zero} _ = z≤n
+≤-of-< {suc k} (s≤s le) = le
+
+W-step-lt : ∀ n k → k ℕ.≤ n → ind (ℕP._≟_ k (suc n)) ≡ 0 →
+  W (suc n) k ≡ q ℕ.* W n k ℕ.+ ind (ℕP._≟_ k (suc n))
+W-step-lt n k kn δ0 = trans (W-yes (suc n) k (ℕP.≤-trans kn (ℕP.n≤1+n n)))
+  (trans (cong (q ^_) (ℕP.∸-suc kn))
+  (trans (cong (q ℕ.*_) (sym (W-yes n k kn)))
+  (trans (sym (ℕP.+-identityʳ (q ℕ.* W n k)))
+         (cong (q ℕ.* W n k ℕ.+_) (sym δ0)))))
+
+W-step-eq : ∀ n k → k ≡ suc n → W (suc n) k ≡ q ℕ.* W n k ℕ.+ ind (ℕP._≟_ k (suc n))
+W-step-eq n .(suc n) refl = trans (W-yes (suc n) (suc n) ℕP.≤-refl)
+  (trans (cong (q ^_) (ℕP.n∸n≡0 (suc n)))
+  (sym (cong₂ ℕ._+_ (trans (cong (q ℕ.*_) (W-zero n (suc n) (ℕP.1+n≰n))) (ℕP.*-zeroʳ q))
+                    (ind-true (ℕP._≟_ (suc n) (suc n)) refl))))
+
+W-step-gt : ∀ n k → suc n ℕ.< k → ind (ℕP._≟_ k (suc n)) ≡ 0 →
+  W (suc n) k ≡ q ℕ.* W n k ℕ.+ ind (ℕP._≟_ k (suc n))
+W-step-gt n k gt δ0 = trans (W-zero (suc n) k (ℕP.<⇒≱ gt))
+  (sym (cong₂ ℕ._+_ (trans (cong (q ℕ.*_) (W-zero n k (ℕP.<⇒≱ (ℕP.<-trans (ℕP.n<1+n n) gt)))) (ℕP.*-zeroʳ q))
+                    δ0))
+
+-- Recursion for W: W (suc n) k = q·W n k + [k = suc n].
+W-step : ∀ n k → W (suc n) k ≡ q ℕ.* W n k ℕ.+ ind (ℕP._≟_ k (suc n))
+W-step n k with ℕP.<-cmp k (suc n)
+... | tri< lt ¬eq ¬gt = W-step-lt n k (≤-of-< lt) (ind-zero (ℕP._≟_ k (suc n)) ¬eq)
+... | tri≈ ¬lt eq ¬gt = W-step-eq n k eq
+... | tri> ¬lt ¬eq gt = W-step-gt n k gt (ind-zero (ℕP._≟_ k (suc n)) (λ eq → ℕP.<⇒≢ gt (sym eq)))
+
+-- Commuting three factors: a·(b·c) = b·(a·c).
+swap3 : ∀ a b c → a ℕ.* (b ℕ.* c) ≡ b ℕ.* (a ℕ.* c)
+swap3 a b c = trans (sym (ℕP.*-assoc a b c)) (trans (cong (ℕ._* c) (ℕP.*-comm a b)) (ℕP.*-assoc b a c))
+
+-- One cell: a·(s·(q·w + d)) = q·(a·(s·w)) + a·(s·d).
+mul-step : ∀ a s w d → a ℕ.* (s ℕ.* (q ℕ.* w ℕ.+ d)) ≡ q ℕ.* (a ℕ.* (s ℕ.* w)) ℕ.+ a ℕ.* (s ℕ.* d)
+mul-step a s w d = trans (cong (a ℕ.*_) (ℕP.*-distribˡ-+ s (q ℕ.* w) d))
+  (trans (ℕP.*-distribˡ-+ a (s ℕ.* (q ℕ.* w)) (s ℕ.* d))
+    (cong (ℕ._+ a ℕ.* (s ℕ.* d)) (trans (cong (a ℕ.*_) (swap3 s q w)) (swap3 a q (s ℕ.* w)))))
+
+-- Linearity of a finite sum in ℕ.
+sum-lin : ∀ {m} (c : ℕ) (f g : Fin m → ℕ) → sum (λ x → c ℕ.* f x ℕ.+ g x) ≡ c ℕ.* sum f ℕ.+ sum g
+sum-lin c f g = trans (∑-distrib-+ (λ x → c ℕ.* f x) g) (cong (ℕ._+ sum g) (sum-mul c f))
+
+-- The summand of FN at (e, i, j), and the summand of G at (e, i, j).
+cell : (e : ℕ) → Fin (q ^ suc e) → ℕ → ℕ → ℕ
+cell e i j m = irrI e i ℕ.* (suc e ℕ.* W m ((suc j) ℕ.* (suc e)))
+
+cellδ : (e : ℕ) → Fin (q ^ suc e) → ℕ → ℕ → ℕ
+cellδ e i j m = irrI e i ℕ.* (suc e ℕ.* ind (ℕP._≟_ ((suc j) ℕ.* (suc e)) m))
+
+cell-step : ∀ e i j n → cell e i j (suc n) ≡ q ℕ.* cell e i j n ℕ.+ cellδ e i j (suc n)
+cell-step e i j n = trans (cong (irrI e i ℕ.*_) (cong (suc e ℕ.*_) (W-step n ((suc j) ℕ.* (suc e)))))
+  (mul-step (irrI e i) (suc e) (W n ((suc j) ℕ.* (suc e))) (ind (ℕP._≟_ ((suc j) ℕ.* (suc e)) (suc n))))
+
+-- G N m: the sum of the δ-parts; FN N m: the full double count.
+G : ℕ → ℕ → ℕ
+G N m = sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+          cellδ (toℕ e) i (toℕ j) m)))
+
+FN-step : ∀ N n → FN N (suc n) ≡ q ℕ.* FN N n ℕ.+ G N (suc n)
+FN-step N n = trans FN-unfold-step (trans s1 (trans s2 (trans s3 s4)))
+  where
+  s1 : sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) (suc n))))
+       ≡ sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+          q ℕ.* cell (toℕ e) i (toℕ j) n ℕ.+ cellδ (toℕ e) i (toℕ j) (suc n))))
+  s1 = sum-cong (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) (suc n))))
+         (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+          q ℕ.* cell (toℕ e) i (toℕ j) n ℕ.+ cellδ (toℕ e) i (toℕ j) (suc n))))
+         (λ e → sum-cong (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) (suc n)))
+           (λ i → sum (λ (j : Fin N) → q ℕ.* cell (toℕ e) i (toℕ j) n ℕ.+ cellδ (toℕ e) i (toℕ j) (suc n)))
+           (λ i → sum-cong (λ (j : Fin N) → cell (toℕ e) i (toℕ j) (suc n))
+             (λ (j : Fin N) → q ℕ.* cell (toℕ e) i (toℕ j) n ℕ.+ cellδ (toℕ e) i (toℕ j) (suc n))
+             (λ j → cell-step (toℕ e) i (toℕ j) n)))
+  FN-unfold-step : FN N (suc n) ≡ sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) (suc n))))
+  FN-unfold-step = refl
+  s2 : sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+          q ℕ.* cell (toℕ e) i (toℕ j) n ℕ.+ cellδ (toℕ e) i (toℕ j) (suc n))))
+       ≡ sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+          q ℕ.* sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n) ℕ.+ sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+  s2 = sum-cong (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+          q ℕ.* cell (toℕ e) i (toℕ j) n ℕ.+ cellδ (toℕ e) i (toℕ j) (suc n))))
+         (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+          q ℕ.* sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n) ℕ.+ sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+         (λ e → sum-cong (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+          q ℕ.* cell (toℕ e) i (toℕ j) n ℕ.+ cellδ (toℕ e) i (toℕ j) (suc n)))
+         (λ (i : Fin (q ^ suc (toℕ e))) → q ℕ.* sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n) ℕ.+ sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n)))
+         (λ i → sum-lin q (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n) (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+  s3 : sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+          q ℕ.* sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n) ℕ.+ sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+       ≡ sum (λ (e : Fin N) → q ℕ.* sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n))
+          ℕ.+ sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+  s3 = sum-cong (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+          q ℕ.* sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n) ℕ.+ sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+         (λ (e : Fin N) → q ℕ.* sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n))
+          ℕ.+ sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+         (λ e → sum-lin q (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n))
+          (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+  s4 : sum (λ (e : Fin N) → q ℕ.* sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n))
+          ℕ.+ sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+       ≡ q ℕ.* FN N n ℕ.+ G N (suc n)
+  s4 = sum-lin q (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cell (toℕ e) i (toℕ j) n)))
+          (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) (suc n))))
+
+-- Consequence of FN-eq at n and suc n: the δ-part equals q^(suc n).
+G-eq : ∀ N n → suc n ℕ.≤ N → G N (suc n) ≡ q ^ suc n
+G-eq N n le = ℕP.+-cancelˡ-≡ (q ℕ.* (n ℕ.* q ^ n)) _ _ pC
+  where
+  e0 : FN N n ≡ n ℕ.* q ^ n
+  e0 = FN-eq N n (ℕP.≤-trans (ℕP.n≤1+n n) le)
+  pA1 : q ℕ.* FN N n ℕ.+ G N (suc n) ≡ q ℕ.* (n ℕ.* q ^ n) ℕ.+ G N (suc n)
+  pA1 = cong (λ t → q ℕ.* t ℕ.+ G N (suc n)) e0
+  pA2 : FN N (suc n) ≡ q ℕ.* FN N n ℕ.+ G N (suc n)
+  pA2 = FN-step N n
+  pA3 : FN N (suc n) ≡ (suc n) ℕ.* q ^ suc n
+  pA3 = FN-eq N (suc n) le
+  pA : q ℕ.* (n ℕ.* q ^ n) ℕ.+ G N (suc n) ≡ (suc n) ℕ.* q ^ suc n
+  pA = trans (sym pA1) (trans (sym pA2) pA3)
+  pB : (suc n) ℕ.* q ^ suc n ≡ q ^ suc n ℕ.+ q ℕ.* (n ℕ.* q ^ n)
+  pB = cong (q ^ suc n ℕ.+_) (sym (swap3 q n (q ^ n)))
+  pC : q ℕ.* (n ℕ.* q ^ n) ℕ.+ G N (suc n) ≡ q ℕ.* (n ℕ.* q ^ n) ℕ.+ q ^ suc n
+  pC = trans pA (trans pB (ℕP.+-comm (q ^ suc n) (q ℕ.* (n ℕ.* q ^ n))))
+
+------------------------------------------------------------------------
+-- Reduction to divisors: for 1 ≤ m ≤ N, #{j < N : (j+1)(e+1) = m} = [e+1 divides m].
+
+zero-impossible : 1 ℕ.≤ 0 → ⊥
+zero-impossible ()
+
+cdiv-suc : ∀ N e m → m ℕ.≤ N → ∀ j0 → m ≡ suc j0 ℕ.* suc e →
+  sum (λ (j : Fin N) → ind (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc e)) m)) ≡ 1
+cdiv-suc N e m le j0 eq = trans (sum-single (λ (j : Fin N) → ind (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc e)) m)) i0 off) fi0
+  where
+  kle : suc j0 ℕ.≤ m
+  kle = subst (λ x → suc j0 ℕ.≤ x) (sym eq) (≤-mul-suc (suc j0) e)
+  lt : j0 ℕ.< N
+  lt = ℕP.≤-trans (ℕP.n<1+n j0) (ℕP.≤-trans kle le)
+  i0 : Fin N
+  i0 = Fin.fromℕ< lt
+  fi0 : ind (ℕP._≟_ ((suc (toℕ i0)) ℕ.* (suc e)) m) ≡ 1
+  fi0 = ind-true (ℕP._≟_ ((suc (toℕ i0)) ℕ.* (suc e)) m)
+          (trans (cong (λ t → suc t ℕ.* suc e) (FinP.toℕ-fromℕ< lt)) (sym eq))
+  off : ∀ j → j ≢ i0 → ind (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc e)) m) ≡ 0
+  off j ne = ind-zero (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc e)) m) (λ p → ne (FinP.toℕ-injective (
+      trans (ℕP.suc-injective (ℕP.*-cancelʳ-≡ (suc (toℕ j)) (suc j0) (suc e) (trans p eq)))
+            (sym (FinP.toℕ-fromℕ< lt)))))
+
+cdiv-by : ∀ N e m → 1 ℕ.≤ m → m ℕ.≤ N → (d : Dec (suc e DivN.∣ m)) →
+  sum (λ (j : Fin N) → ind (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc e)) m)) ≡ ind d
+cdiv-by N e m pos le (yes (DivN.divides zero eq)) = ⊥-elim (zero-impossible (subst (λ x → 1 ℕ.≤ x) eq pos))
+cdiv-by N e m pos le (yes (DivN.divides (suc k) eq)) = cdiv-suc N e m le k eq
+cdiv-by N e m pos le (no ¬d) = sum-zero-ℕ (λ (j : Fin N) → ind (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc e)) m))
+  (λ (j : Fin N) → ind-zero (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc e)) m) (λ p → ¬d (DivN.divides (suc (toℕ j)) (sym p))))
+
+-- Summing over j gives the divisibility indicator.
+cdiv-eq : ∀ N e m → 1 ℕ.≤ m → m ℕ.≤ N →
+  sum (λ (j : Fin N) → ind (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc e)) m)) ≡ ind (DivN._∣?_ (suc e) m)
+cdiv-eq N e m pos le = cdiv-by N e m pos le (DivN._∣?_ (suc e) m)
+
+-- G N m is the weighted count of irreducibles whose degree divides m.
+G-div : ∀ N m → 1 ℕ.≤ m → m ℕ.≤ N →
+  G N m ≡ sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+            irrI (toℕ e) i ℕ.* (suc (toℕ e) ℕ.* ind (DivN._∣?_ (suc (toℕ e)) m))))
+G-div N m pos le = sum-cong _ _ (λ e → sum-cong _ _ (λ i → inner-i e i))
+  where
+  inner-i : ∀ (e : Fin N) (i : Fin (q ^ suc (toℕ e))) →
+    sum (λ (j : Fin N) → cellδ (toℕ e) i (toℕ j) m)
+    ≡ irrI (toℕ e) i ℕ.* (suc (toℕ e) ℕ.* ind (DivN._∣?_ (suc (toℕ e)) m))
+  inner-i e i = trans (sum-mul (irrI (toℕ e) i) (λ (j : Fin N) → suc (toℕ e) ℕ.* ind (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc (toℕ e))) m)))
+    (cong (irrI (toℕ e) i ℕ.*_) (trans (sum-mul (suc (toℕ e)) (λ (j : Fin N) → ind (ℕP._≟_ ((suc (toℕ j)) ℕ.* (suc (toℕ e))) m)))
+      (cong (suc (toℕ e) ℕ.*_) (cdiv-eq N (toℕ e) m pos le))))
+
+-- Gauss's identity: Σ_{d | m} d·I_d = q^m for m ≥ 1, where I_d = Σ_{i < q^d} [monicAt d i is irreducible].
+gauss-identity : ∀ n → sum (λ (e : Fin (suc n)) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+    irrI (toℕ e) i ℕ.* (suc (toℕ e) ℕ.* ind (DivN._∣?_ (suc (toℕ e)) (suc n)))))
+  ≡ q ^ suc n
+gauss-identity n = trans (sym (G-div (suc n) (suc n) (s≤s z≤n) ℕP.≤-refl)) (G-eq (suc n) n ℕP.≤-refl)
