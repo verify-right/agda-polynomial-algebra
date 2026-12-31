@@ -56,6 +56,7 @@ Origin: the Lean code, paper or textbook cited in the comments of the module. A 
 | `Polynomial.Elimination` | For a homomorphism v : A → M into a commutative monoid and an endomorphism T of M, exactly one map satisfies h 0 = 0, h(a + X·p) = v a + T(h p) (`unique`); it is additive (`Homomorphism`) and absorbs homomorphisms (`fusion`). | [Lean: Mathlib, `Polynomial.Basic`](https://github.com/leanprover-community/mathlib4/blob/98f3735536eaaf5893fe84b2281de25724fbb342/Mathlib/Algebra/Polynomial/Basic.lean); Lang, *Algebra* |
 | `Polynomial.ListRing` | The commutative ring R[X]. `Substitution`: for a homomorphism φ : R → S into a semiring and x ∈ S commuting with every φ a, the map with h(a + X·p) = φ a + x·h p is a homomorphism of semirings. | Lang, *Algebra* |
 | `Polynomial.ListEval` | Evaluation along a ring homomorphism, an instance of `Substitution`. | Lang, *Algebra* |
+| `Polynomial.ListEval.evalφ-1` | `evalφ (const 1) x ≈ 1`: evaluation along a ring hom sends the unit polynomial to 1 (from `evalφ-const` and φ(1) = 1). | Lang, *Algebra*, Ch. IV |
 | `Polynomial.ListTaylor` | Composition, an instance of `Substitution`; Taylor expansion and multiplicity by jets. | Lang, *Algebra* |
 | `Polynomial.XqDigits` | Digits in base X^q: P₁(X, X^q) = P₂(X, X^q) with all X-degrees < q implies P₁ = P₂ in R[X][Y] (`digits-unique`); `subst` Y ↦ X^q is a ring homomorphism. |  |
 
