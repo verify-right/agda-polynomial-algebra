@@ -41,6 +41,7 @@ open import Function.Base using (_∘_)
 import Data.Nat.Properties as ℕP
 import Data.Fin.Properties as FinP
 import Data.Nat.Divisibility as DivN
+open import Data.Fin.Base using (inject₁)
 open import Algebra.Properties.Monoid.Sum ℕP.+-0-monoid using (sum)
 open import Algebra.FinSumSupport ℕP.+-0-monoid using (sum-single; sum-zeros)
 open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid
@@ -425,3 +426,135 @@ gauss-identity : ∀ n → sum (λ (e : Fin (suc n)) → sum (λ (i : Fin (q ^ s
     irrI (toℕ e) i ℕ.* (suc (toℕ e) ℕ.* ind (DivN._∣?_ (suc (toℕ e)) (suc n)))))
   ≡ q ^ suc n
 gauss-identity n = trans (sym (G-div (suc n) (suc n) (s≤s z≤n) ℕP.≤-refl)) (G-eq (suc n) n ℕP.≤-refl)
+
+------------------------------------------------------------------------
+-- Existence: for every k there is a monic irreducible polynomial of degree suc k.
+
+-- The contribution of the class of degree suc e to the identity at degree m.
+Tsum : ℕ → ℕ → ℕ
+Tsum e m = sum (λ (i : Fin (q ^ suc e)) → irrI e i ℕ.* (suc e ℕ.* ind (DivN._∣?_ (suc e) m)))
+
+Tsum-zero : ∀ n → sum (λ (e : Fin (suc n)) → Tsum (toℕ e) (suc n)) ≡ q ^ suc n
+Tsum-zero n = gauss-identity n
+
+ind-le1 : ∀ {Q : Set} (d : Dec Q) → ind d ℕ.≤ 1
+ind-le1 (yes _) = ℕP.≤-refl
+ind-le1 (no _) = z≤n
+
+ind-self : ∀ e → ind (DivN._∣?_ (suc e) (suc e)) ≡ 1
+ind-self e = ind-true (DivN._∣?_ (suc e) (suc e)) (DivN.divides 1 (sym (ℕP.*-identityˡ (suc e))))
+
+sum-mono : ∀ {n} (f g : Fin n → ℕ) → (∀ i → f i ℕ.≤ g i) → sum f ℕ.≤ sum g
+sum-mono {zero} f g h = ℕP.≤-refl
+sum-mono {suc n} f g h = ℕP.+-mono-≤ (h Fin.zero) (sum-mono (λ i → f (Fin.suc i)) (λ i → g (Fin.suc i)) (λ i → h (Fin.suc i)))
+
+elem≤sum : ∀ {n} (f : Fin n → ℕ) (x : Fin n) → f x ℕ.≤ sum f
+elem≤sum {suc n} f Fin.zero = ℕP.m≤m+n (f Fin.zero) (sum (λ i → f (Fin.suc i)))
+elem≤sum {suc n} f (Fin.suc x) = ℕP.≤-trans (elem≤sum (λ i → f (Fin.suc i)) x)
+  (ℕP.m≤n+m (sum (λ i → f (Fin.suc i))) (f Fin.zero))
+
+-- Monotonicity in the divisibility indicator: Tsum e m ≤ Tsum e (suc e).
+ind-bound : ∀ e m → ind (DivN._∣?_ (suc e) m) ℕ.≤ ind (DivN._∣?_ (suc e) (suc e))
+ind-bound e m = ℕP.≤-trans (ind-le1 (DivN._∣?_ (suc e) m)) (ℕP.≤-reflexive (sym (ind-self e)))
+
+Tsum-le : ∀ e m → Tsum e m ℕ.≤ Tsum e (suc e)
+Tsum-le e m = sum-mono (λ (i : Fin (q ^ suc e)) → irrI e i ℕ.* (suc e ℕ.* ind (DivN._∣?_ (suc e) m)))
+  (λ (i : Fin (q ^ suc e)) → irrI e i ℕ.* (suc e ℕ.* ind (DivN._∣?_ (suc e) (suc e))))
+  (λ (i : Fin (q ^ suc e)) → ℕP.*-mono-≤ (ℕP.≤-refl {irrI e i}) (ℕP.*-mono-≤ (ℕP.≤-refl {suc e}) (ind-bound e m)))
+
+-- Tsum e (suc e) ≤ q^(suc e), from the identity at suc e.
+Tsum-elem : ∀ e → Tsum e (suc e) ℕ.≤ q ^ suc e
+Tsum-elem e = subst (λ x → Tsum x (suc e) ℕ.≤ q ^ suc e) (FinP.toℕ-fromℕ e)
+  (ℕP.≤-trans (elem≤sum (λ x → Tsum (toℕ x) (suc e)) (Fin.fromℕ e)) (ℕP.≤-reflexive (Tsum-zero e)))
+
+Tsum-bound : ∀ x e m → x ≡ e → Tsum x m ℕ.≤ q ^ suc e
+Tsum-bound x e m refl = ℕP.≤-trans (Tsum-le x m) (Tsum-elem x)
+
+toℕ-inject₁ : ∀ {n} (e : Fin n) → toℕ (inject₁ e) ≡ toℕ e
+toℕ-inject₁ Fin.zero = refl
+toℕ-inject₁ (Fin.suc e) = cong suc (toℕ-inject₁ e)
+
+-- Splitting off the last element of a sum over Fin (suc k).
+sumlast : ∀ {k} (f : Fin (suc k) → ℕ) → sum f ≡ sum (λ e → f (inject₁ e)) ℕ.+ f (Fin.fromℕ k)
+sumlast {zero} f = ℕP.+-comm (f Fin.zero) 0
+sumlast {suc k} f = trans (cong (f Fin.zero ℕ.+_) (sumlast (λ i → f (Fin.suc i))))
+  (sym (ℕP.+-assoc (f Fin.zero) (sum (λ e → f (Fin.suc (inject₁ e)))) (f (Fin.suc (Fin.fromℕ k)))))
+
+-- x + x ≤ q·x for q ≥ 2.
+dbl≤ : ∀ x → 2 ℕ.≤ q → x ℕ.+ x ℕ.≤ q ℕ.* x
+dbl-eq : ∀ x → x ℕ.+ x ≡ 2 ℕ.* x
+dbl-eq x = cong (x ℕ.+_) (sym (ℕP.*-identityˡ x))
+dbl≤ x q2 = ℕP.≤-trans (ℕP.≤-reflexive (dbl-eq x)) (ℕP.*-mono-≤ q2 (ℕP.≤-refl {x}))
+
+-- Geometric bound: Σ_{e<k} q^(e+1) < q^(k+1) when q ≥ 2.
+geo : 2 ℕ.≤ q → ∀ k → sum (λ (e : Fin k) → q ^ suc (toℕ e)) ℕ.< q ^ suc k
+geo q2 zero = subst (λ x → 0 ℕ.< x) (sym (ℕP.*-identityʳ q)) (ℕP.≤-trans (s≤s z≤n) q2)
+geo q2 (suc k) = subst (λ x → x ℕ.< q ^ suc (suc k)) (sym eq1) (ℕP.≤-trans lt1 lt2)
+  where
+  eq1 : sum (λ (e : Fin (suc k)) → q ^ suc (toℕ e)) ≡ sum (λ (e : Fin k) → q ^ suc (toℕ e)) ℕ.+ q ^ suc k
+  eq1 = trans (sumlast (λ (e : Fin (suc k)) → q ^ suc (toℕ e)))
+    (cong₂ ℕ._+_ (sum-cong (λ (e : Fin k) → q ^ suc (toℕ (inject₁ e))) (λ e → q ^ suc (toℕ e))
+                    (λ e → cong (λ t → q ^ suc t) (toℕ-inject₁ e)))
+                 (cong (λ t → q ^ suc t) (FinP.toℕ-fromℕ k)))
+  lt1 : sum (λ (e : Fin k) → q ^ suc (toℕ e)) ℕ.+ q ^ suc k ℕ.< q ^ suc k ℕ.+ q ^ suc k
+  lt1 = ℕP.+-monoˡ-< (q ^ suc k) (geo q2 k)
+  lt2 : q ^ suc k ℕ.+ q ^ suc k ℕ.≤ q ^ suc (suc k)
+  lt2 = dbl≤ (q ^ suc k) q2
+
+
+-- A nonzero sum has a nonzero summand.
+exists-nonzero : ∀ {n} (f : Fin n → ℕ) → sum f ≢ 0 → Σ (Fin n) (λ i → f i ≢ 0)
+exists-nonzero {zero} f h = ⊥-elim (h refl)
+exists-nonzero {suc n} f h = exists-by f h (f Fin.zero ℕP.≟ 0)
+  where
+  exists-by : ∀ {n} (f : Fin (suc n) → ℕ) → sum f ≢ 0 → Dec (f Fin.zero ≡ 0) → Σ (Fin (suc n)) (λ i → f i ≢ 0)
+  exists-by f h (no nz) = Fin.zero , nz
+  exists-by f h (yes z) with exists-nonzero (λ j → f (Fin.suc j))
+    (λ eq → h (trans (cong (ℕ._+ sum (λ j → f (Fin.suc j))) z) (cong (0 ℕ.+_) eq)))
+  ... | i , p = Fin.suc i , p
+
+-- Existence of a monic irreducible polynomial of every degree suc k (q ≥ 2).
+irr-exists : 2 ℕ.≤ q → ∀ k → Σ (Fin (q ^ suc k)) (λ i → MF.Irreducible (monicAt (suc k) i) k)
+irr-exists q2 k = irr-of-nonzero (exists-nonzero f hT)
+  where
+  f : Fin (q ^ suc k) → ℕ
+  f i = irrI k i ℕ.* (suc k ℕ.* ind (DivN._∣?_ (suc k) (suc k)))
+  Asum : ℕ
+  Asum = sum (λ (e : Fin k) → Tsum (toℕ (inject₁ e)) (suc k))
+  Asum< : Asum ℕ.< q ^ suc k
+  Asum≤ : Asum ℕ.≤ sum (λ (e : Fin k) → q ^ suc (toℕ e))
+  Asum≤ = sum-mono (λ (e : Fin k) → Tsum (toℕ (inject₁ e)) (suc k)) (λ (e : Fin k) → q ^ suc (toℕ e))
+    (λ (e : Fin k) → Tsum-bound (toℕ (inject₁ e)) (toℕ e) (suc k) (toℕ-inject₁ e))
+  Asum< = ℕP.≤-<-trans Asum≤ (geo q2 k)
+  Sfull : Asum ℕ.+ Tsum (toℕ (Fin.fromℕ k)) (suc k) ≡ q ^ suc k
+  Sfull = trans (sym (sumlast (λ (e : Fin (suc k)) → Tsum (toℕ e) (suc k)))) (Tsum-zero k)
+  hT : sum f ≢ 0
+  hT z = ℕP.<⇒≢ Asum< eqA
+    where
+    Tk0 : Tsum (toℕ (Fin.fromℕ k)) (suc k) ≡ 0
+    Tk0 = trans (cong (λ x → Tsum x (suc k)) (FinP.toℕ-fromℕ k)) z
+    eqA : Asum ≡ q ^ suc k
+    eqA = trans (sym (ℕP.+-identityʳ Asum)) (trans (cong (Asum ℕ.+_) (sym Tk0)) Sfull)
+  irr-of-nonzero : Σ (Fin (q ^ suc k)) (λ i → f i ≢ 0) → Σ (Fin (q ^ suc k)) (λ i → MF.Irreducible (monicAt (suc k) i) k)
+  irr-of-nonzero (i , nz) = i , irrInd-irr k i (irr-val (irrI-01 k i))
+    where
+    irr-val : irrI k i ≡ 0 ⊎ irrI k i ≡ 1 → irrI k i ≡ 1
+    irr-val (inj₂ o) = o
+    irr-val (inj₁ z) = ⊥-elim (nz (cong (λ t → t ℕ.* (suc k ℕ.* ind (DivN._∣?_ (suc k) (suc k)))) z))
+
+-- Two distinct elements of Fin q force q ≥ 2.
+fin2 : ∀ {r} (a b : Fin r) → toℕ a ≢ toℕ b → 2 ℕ.≤ r
+fin2 {zero} a _ _ = ⊥-elim (ℕP.n≮0 (FinP.toℕ<n a))
+fin2 {suc zero} a b ne = ⊥-elim (ne (trans (lt1⇒0 (toℕ a) (FinP.toℕ<n a)) (sym (lt1⇒0 (toℕ b) (FinP.toℕ<n b)))))
+  where
+  lt1⇒0 : ∀ x → x ℕ.< 1 → x ≡ 0
+  lt1⇒0 zero _ = refl
+  lt1⇒0 (suc x) (s≤s ())
+fin2 {suc (suc r)} _ _ _ = s≤s (s≤s z≤n)
+
+q2 : 2 ℕ.≤ q
+q2 = fin2 (to 𝟘) (to 𝟙) (λ eq → nontrivial (sym (trans (sym (from-to 𝟘)) (trans (cong from (FinP.toℕ-injective eq)) (from-to 𝟙)))))
+
+-- Every degree suc k has a monic irreducible polynomial over F_q.
+monic-irreducible-exists : ∀ k → Σ (Fin (q ^ suc k)) (λ i → MF.Irreducible (monicAt (suc k) i) k)
+monic-irreducible-exists k = irr-exists q2 k
