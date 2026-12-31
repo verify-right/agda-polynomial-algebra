@@ -158,6 +158,10 @@ Together, `reconstruct`, `realize` and `product` give the isomorphism $R[X]/(X^n
 
 [Examples.agda](src/Polynomial/Examples.agda) computes $(1+X^3)(1+2X)=-1+2X+X^3$ in $\mathbb{Z}[X]/(X^4+1)$ by `refl`.
 
+## Power sums and the Graeffe step
+
+For P(T) = 1 + Σ cⱼTʲ over a commutative ring, `Polynomial.PowerSumRecursion` defines the power sums aₙ by P·A = −T·P′ and proves their uniqueness. For P = ∏(1 − αᵢT) this gives aₙ = Σ αᵢⁿ (`powerSum-factors`). `Polynomial.Graeffe` proves G(T²) = P(T)·P(−T) and aₙ(G) = a₂ₙ(P), without dividing by 2 (`graeffe-identity`, `powerSum-graeffe`). So iterating the step reads off the power sums of index 2ᵏn without a splitting field. It gives no bound on the roots.
+
 ## Origins
 
 Lean code, papers and textbooks behind each module are in the Origin column of the [theorem index](docs/THEOREM-INDEX.md).
