@@ -264,3 +264,4 @@ For a map f of finite sets and values w in a commutative monoid, `push f w j` fo
 | Module | Summary | Origin |
 |---|---|---|
 | `Algebra.VecCount` | Vectors over Fin q of length n are in bijection with Fin (q ^ n): `vec-count`, `encode`, `decode`. | Agda standard library 2.4, `Data.Fin.Properties.*↔×` (product decomposition Fin (m * n) ≅ Fin m × Fin n) |
+| `Algebra.Polynomial.MonicCount` | Monic polynomials of degree n over a field: `represent` (f ≈ₚ monic (rep f)), `unique-rep`, `index-respects`, `index-injective`, `index-surjective`: the ≈ₚ-classes correspond to Fin (q ^ n), so there are q^n of them. | R. Lidl and H. Niederreiter, *Finite Fields*, Chapter 3 |
