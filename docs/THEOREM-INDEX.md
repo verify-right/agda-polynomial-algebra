@@ -258,3 +258,9 @@ For a map f of finite sets and values w in a commutative monoid, `push f w j` fo
 | [`Polynomial.LogDerivative`](../src/Polynomial/LogDerivative.agda) | D = T·d/dT modulo Tᴺ: `cancel`, `logD-unique` (s(0) = 1); `logD-recurrence`; `logD-determines` (a(0) = 0, (n+1)× injective); `logD-poly`: D P / P = −Σ a_n(P)Tⁿ; `logD-rational`: Z·Q ≡ P and D Z/Z = A ⇒ a_n(P) + A_n = a_n(Q); `logD-geometric`: d·Tᵈ/(1−Tᵈ). | Stanley EC1 §1.1, §4.7 |
 | [`Polynomial.PowerSumRecursion`](../src/Polynomial/PowerSumRecursion.agda) | Power sums of reciprocal roots from the coefficients: a_n = −n·c_n − Σ_{1≤j<n} c_{n−j}·a_j. `powerSum-suc`; `logDerivative : ∀ p → hd p ≈ 1# → ∀ n → (p ⊛ powerSum p) n ≈ - coeff (θ p) n` (P·A = −T·P′); `powerSum-unique`; `powerSum-* : ∀ p q → hd p ≈ 1# → hd q ≈ 1# → ∀ n → powerSum (p *ₚ q) n ≈ powerSum p n + powerSum q n`; `powerSum-factors : ∀ αs n → powerSum (factors αs) (suc n) ≈ sumOfPowers αs (suc n)`. | Macdonald, *Symmetric Functions and Hall Polynomials*, I (2.11') |
 | [`Polynomial.Reciprocal`](../src/Polynomial/Reciprocal.agda) | `rev n p` = Xⁿ p(1/X): `rev-*`, `rev-involutive`, `eval-rev`, `rev-root`. | Mathlib, `Polynomial.reverse_mul` |
+
+## Counting (`Algebra.VecCount`, `Algebra.Polynomial.MonicCount`)
+
+| Module | Summary | Origin |
+|---|---|---|
+| `Algebra.VecCount` | Vectors over Fin q of length n are in bijection with Fin (q ^ n): `vec-count`, `encode`, `decode`. | Agda standard library 2.4, `Data.Fin.Properties.*↔×` (product decomposition Fin (m * n) ≅ Fin m × Fin n) |
