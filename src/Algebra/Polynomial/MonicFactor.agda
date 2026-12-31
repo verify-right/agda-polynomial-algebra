@@ -13,13 +13,16 @@
 --     a monic divisor of degree δ with 1 ≤ δ ≤ k. This is decided by a finite
 --     search over Fin (q ^ δ) (`reducer?`), since every monic polynomial of
 --     degree δ is `monicAt δ i` for some i (`every`).
+--   * `Search.perm : prodL fs ≈ₚ prodL gs → fs ↭ gs` (uniqueness; ↭ is the permutation
+--     relation of the standard library, on monic irreducibles compared by ≈ₚ).
 --   * `top-*`: the leading coefficient of a product is the product of the
 --     leading coefficients, so monic · monic is monic (`monic-*`).
 --
 -- Proof idea: strong induction on the degree. A reducible monic f = h·g
 -- with monic g, h of smaller degree (`quot-degree`, `witness-of`) is split,
 -- and the factors are concatenated (`prodL-++`).
--- Uniqueness of the factorisation is not proved here.
+-- Uniqueness (`Search.perm`): two factorisations of ≈ₚ-equal polynomials are
+-- permutations of each other (equality of multisets of monic irreducibles).
 -- Reference: R. Lidl and H. Niederreiter, Finite Fields, Encyclopedia of
 --   Mathematics 20, 2nd ed., Cambridge University Press, 1997, Chapter 3
 --   (irreducible polynomials over F_q);
@@ -49,6 +52,11 @@ import Algebra.Polynomial.Euclid isField _≟_ inverse as E
 open import Algebra.Polynomial.MonicCount isField _≟_ inverse
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; s≤s; z≤n; _^_)
 open import Data.List.Base using (List; _++_)
+import Data.List.Relation.Binary.Permutation.Setoid as PS
+import Data.List.Relation.Binary.Permutation.Setoid.Properties as PSP
+import Data.List.Relation.Binary.Equality.Setoid as EqS
+open import Relation.Binary.Bundles using (Setoid)
+open import Agda.Primitive using (lzero)
 import Data.Nat.Properties as ℕP
 open import Data.Fin.Base using (Fin)
 open import Data.Fin.Properties using (any?)
@@ -268,3 +276,99 @@ module Search {q : ℕ} (to : A → Fin q) (from : Fin q → A)
   -- Every monic polynomial is a product of monic irreducible polynomials.
   factor : ∀ {f m} → MonicOf f m → Σ (List MonicIrr) (λ fs → f ≈ₚ prodL fs)
   factor {f} {m} M = factor-below (suc m) M (lt-suc m)
+
+  ----------------------------------------------------------------------
+  -- Uniqueness of the factorisation: two factorisations of the same
+  -- polynomial are permutations of each other, up to equality of polynomials.
+
+  ≡⇒≈ : ∀ {p r} → p ≡ r → p ≈ₚ r
+  ≡⇒≈ refl = ≈-refl
+
+  MI-setoid : Setoid lzero lzero
+  MI-setoid = record
+    { Carrier = MonicIrr
+    ; _≈_ = λ x y → poly-of x ≈ₚ poly-of y
+    ; isEquivalence = record { refl = ≈-refl ; sym = ≈-sym ; trans = ≈-trans }
+    }
+
+  module Perm = PS MI-setoid
+  module Eq = EqS MI-setoid
+  open Perm using (_↭_)
+
+  ↭-id : ∀ xs → xs ↭ xs
+  ↭-id xs = Perm.refl Eq.≋-refl
+
+  const1-degree : Degree (const 1#) 0
+  const1-degree = degree-at (λ z → nontrivial z) (λ { (suc n) _ → refl })
+
+  suc+≢0 : ∀ j k → j ℕ.+ suc k ≡ 0 → ⊥
+  suc+≢0 j k eq with trans (sym (ℕP.+-suc j k)) eq
+  ... | ()
+
+  -- The constant polynomial 1 has no irreducible divisor.
+  not-divides-one : ∀ {P k} → MF.Irreducible P k → ¬ (P ∣ const 1#)
+  not-divides-one {P} {k} I (divides h eq) with quot-degree {const 1#} {h} {P} {0} {suc k} eq const1-degree (MF.Irreducible.f-degree I)
+  ... | j , _ , jk = suc+≢0 j k jk
+
+  -- Two monic irreducible polynomials, one dividing the other, are equal.
+  assoc : ∀ {P Q k l} → MF.Irreducible P k → MonicOf P (suc k) → MF.Irreducible Q l → MonicOf Q (suc l) →
+    P ∣ Q → Q ≈ₚ P
+  assoc {P} {Q} {k} {l} IP MP IQ MQ (divides h eq) with MF.Irreducible.divisors IQ (divides h eq) (monic-degree MP)
+  ... | inj₁ ()
+  ... | inj₂ eqsl with quot-degree {Q} {h} {P} {suc l} {suc k} eq (monic-degree MQ) (monic-degree MP)
+  ...   | j , Dh , jk = ≈-trans eq (≈-trans (*-congˡ P hc1) (*-identityˡ P))
+    where
+    j0 : j ≡ 0
+    j0 = ℕP.+-cancelʳ-≡ (suc k) j 0 (trans jk (sym eqsl))
+    DH0 : Degree h 0
+    DH0 = subst (λ x → Degree h x) j0 Dh
+    c≡1 : coeff h 0 ≡ 1#
+    c≡1 = trans (sym (*-1ʳ (coeff h 0)))
+      (trans (cong (coeff h 0 *_) (sym (MonicOf.top MP)))
+        (trans (sym (top-* DH0 (monic-degree MP)))
+          (trans (sym (at eq (suc k))) (trans (cong (coeff Q) eqsl) (MonicOf.top MQ)))))
+    hc1 : h ≈ₚ const 1#
+    hc1 = ≈-trans (MF.constant DH0) (≡⇒≈ (cong const c≡1))
+
+  -- Every irreducible divisor of a product of factors divides one of them.
+  remove : ∀ {P k} → MF.Irreducible P k → (gs : List MonicIrr) → P ∣ prodL gs →
+    Σ (List MonicIrr) (λ gs1 → Σ MonicIrr (λ Q → Σ (List MonicIrr) (λ gs2 →
+      (gs ≡ gs1 ++ Q ∷ gs2) × (P ∣ poly-of Q))))
+  remove I [] d = ⊥-elim (not-divides-one I d)
+  remove {P} I (R ∷ gs') (divides h eq) with MF.euclid-lemma (poly-of R) (prodL gs') I (divides h eq)
+  ... | inj₁ dR = [] , R , gs' , refl , dR
+  ... | inj₂ dG with remove I gs' dG
+  ...   | gs1 , Q , gs2 , e , dQ = R ∷ gs1 , Q , gs2 , cong (R ∷_) e , dQ
+
+  -- Moving an element that is equal to the one removed.
+  ins : ∀ gs1 {x y} gs2 → poly-of x ≈ₚ poly-of y → (x ∷ (gs1 ++ gs2)) ↭ (gs1 ++ y ∷ gs2)
+  ins [] {x} {y} gs2 e = Perm.prep e (↭-id gs2)
+  ins (z ∷ gs1) {x} {y} gs2 e = Perm.trans (Perm.swap {x = x} {y = z} {x′ = x} {y′ = z} ≈-refl ≈-refl (↭-id _))
+    (Perm.prep ≈-refl (ins gs1 gs2 e))
+
+  assoc-MI : ∀ {P k} → MF.Irreducible P k → MonicOf P (suc k) → (Q : MonicIrr) → P ∣ poly-of Q → poly-of Q ≈ₚ P
+  assoc-MI I M (factor-of IQ MQ) d = assoc I M IQ MQ d
+
+  -- Uniqueness: equal products give permutations.
+  perm : ∀ fs gs → prodL fs ≈ₚ prodL gs → fs ↭ gs
+  perm [] [] _ = ↭-id []
+  perm [] (factor-of {P} I M ∷ gs') e = ⊥-elim (not-divides-one I (divides (prodL gs') (≈-trans e (*-comm P (prodL gs')))))
+  perm (factor-of {P} {k} I M ∷ fs') gs e with remove I gs (divides (prodL fs') (≈-trans (≈-sym e) (*-comm P (prodL fs'))))
+  ... | gs1 , Q , gs2 , gseq , dQ = subst (λ ys → (factor-of I M ∷ fs') ↭ ys) (sym gseq)
+      (Perm.trans (Perm.prep {x = factor-of I M} {y = factor-of I M} ≈-refl IH)
+        (ins gs1 {factor-of I M} {Q} gs2 (≈-sym qe)))
+    where
+    qe : poly-of Q ≈ₚ P
+    qe = assoc-MI I M Q dQ
+    Ag = prodL gs1
+    Bg = prodL gs2
+    gsEq : prodL gs ≈ₚ Ag *ₚ (poly-of Q *ₚ Bg)
+    gsEq = ≈-trans (≡⇒≈ (cong prodL gseq)) (prodL-++ gs1 (Q ∷ gs2))
+    t1 : Ag *ₚ (P *ₚ Bg) ≈ₚ P *ₚ (Ag *ₚ Bg)
+    t1 = ≈-trans (≈-sym (*-assoc Ag P Bg)) (≈-trans (*-congˡ Bg (*-comm Ag P)) (*-assoc P Ag Bg))
+    eqPF : P *ₚ prodL fs' ≈ₚ P *ₚ (Ag *ₚ Bg)
+    eqPF = ≈-trans e (≈-trans gsEq (≈-trans (*-congʳ Ag (*-congˡ Bg qe)) t1))
+    FA : prodL fs' ≈ₚ Ag *ₚ Bg
+    FA = Deg.Domain.cancel MF.integral P (degree-nonzero (monic-degree M)) eqPF
+    IH : fs' ↭ (gs1 ++ gs2)
+    IH = perm fs' (gs1 ++ gs2) (≈-trans FA (≈-sym (prodL-++ gs1 gs2)))
