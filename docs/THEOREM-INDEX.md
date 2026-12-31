@@ -242,3 +242,9 @@ For a map f of finite sets and values w in a commutative monoid, `push f w j` fo
 |---|---|---|
 | [`Ring.FiniteTable`](../src/Ring/FiniteTable.agda) | Commutative rings on Fin n given by operation tables. `laws? : Dec Laws`; `ring : Laws → CommutativeRing 0ℓ 0ℓ` |  |
 | [`Ring.NaturalSolver`](../src/Ring/NaturalSolver.agda) | A solver for an arbitrary commutative semiring R, with natural-number coefficients. The canonical map ℕ → R preserves + and ·, and equality of naturals is decidable, so the standard library's solver `Algebra.Solver.Ring` normalizes coefficients by computation. `ℕ-raw : RawRing _ _`; `morphism : ℕ-raw -Raw-AlmostCommutative⟶ almost` |  |
+
+### Polynomial
+
+| Module | Result | Origin |
+|---|---|---|
+| [`Polynomial.PowerSumRecursion`](../src/Polynomial/PowerSumRecursion.agda) | Power sums of reciprocal roots from the coefficients: a_n = −n·c_n − Σ_{1≤j<n} c_{n−j}·a_j. `powerSum-suc`; `logDerivative : ∀ p → hd p ≈ 1# → ∀ n → (p ⊛ powerSum p) n ≈ - coeff (θ p) n` (P·A = −T·P′); `powerSum-unique`; `powerSum-* : ∀ p q → hd p ≈ 1# → hd q ≈ 1# → ∀ n → powerSum (p *ₚ q) n ≈ powerSum p n + powerSum q n`; `powerSum-factors : ∀ αs n → powerSum (factors αs) (suc n) ≈ sumOfPowers αs (suc n)`. | Macdonald, *Symmetric Functions and Hall Polynomials*, I (2.11') |
