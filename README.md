@@ -162,6 +162,13 @@ Together, `reconstruct`, `realize` and `product` give the isomorphism $R[X]/(X^n
 
 For P(T) = 1 + Σ cⱼTʲ over a commutative ring, `Polynomial.PowerSumRecursion` defines the power sums aₙ by P·A = −T·P′ and proves their uniqueness. For P = ∏(1 − αᵢT) this gives aₙ = Σ αᵢⁿ (`powerSum-factors`). `Polynomial.Graeffe` proves G(T²) = P(T)·P(−T) and aₙ(G) = a₂ₙ(P), without dividing by 2 (`graeffe-identity`, `powerSum-graeffe`). So iterating the step reads off the power sums of index 2ᵏn without a splitting field. It gives no bound on the roots.
 
+## Monogenic extensions, resultants and reciprocals
+
+- [Monogenic.agda](src/Polynomial/Monogenic.agda): for monic $f$ over a commutative ring, $1,x,\dots,x^{d-1}$ is a basis of $R[X]/(f)$. [MonogenicField.agda](src/Algebra/Polynomial/MonogenicField.agda): over a discrete field and for irreducible $f$, $F[X]/(f)$ is a field.
+- [ResultantCriterion.agda](src/Algebra/Polynomial/ResultantCriterion.agda): $f$ and $g$ are coprime exactly when $g$ is invertible modulo $f$. No determinant is used; the resultant itself is in agda-linear-algebra.
+- [DiscriminantRoots.agda](src/Algebra/Polynomial/DiscriminantRoots.agda): for split $f=\prod(X-a)$, $f$ and $f'$ are coprime exactly when the roots are distinct.
+- [Reciprocal.agda](src/Polynomial/Reciprocal.agda): for $\deg p\le m$ and $\deg q\le n$, $\mathrm{rev}_{m+n}(pq)=\mathrm{rev}_m p\cdot\mathrm{rev}_n q$.
+
 ## Origins
 
 Lean code, papers and textbooks behind each module are in the Origin column of the [theorem index](docs/THEOREM-INDEX.md).
