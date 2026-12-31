@@ -178,3 +178,65 @@ count-Wd-by n e i j (no ¬le) = trans (count-zero (pow-monic (monicAt-of (suc e)
 count-Wd : ∀ n e (i : Fin (q ^ suc e)) (j : ℕ) →
   sum (λ (f : Fin (q ^ n)) → Wd e i j (monicAt n f)) ≡ W n ((suc j) ℕ.* (suc e))
 count-Wd n e i j = count-Wd-by n e i j (ℕP._≤?_ ((suc j) ℕ.* (suc e)) n)
+
+------------------------------------------------------------------------
+-- Double count: Σ_{e<N} Σ_i Σ_{j<N} irrI·(e+1)·W n ((j+1)(e+1)) = n·q^n for n ≤ N.
+
+-- The factorisation identity holds for every monic polynomial of degree n.
+per-monic : ∀ N n → n ≤ N → (f : Fin (q ^ n)) →
+  sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+     wt (toℕ e) i (toℕ j) (monicAt n f)))) ≡ n
+per-monic N n le f with factor (monicAt-of n f)
+... | L , eqf = trans (per-f N L eqf (subst (λ x → x ℕ.≤ N) (sym listD) le)) listD
+  where
+  listD : listDeg L ≡ n
+  listD = degree-unique (degree-cong (≈-sym eqf) (prodL-deg L)) (monic-degree (monicAt-of n f))
+
+-- The weight of one pair (e, i, j), summed over monic polynomials of degree n.
+wt-sum : ∀ n N (e : Fin N) (i : Fin (q ^ suc (toℕ e))) (j : Fin N) →
+  sum (λ (f : Fin (q ^ n)) → wt (toℕ e) i (toℕ j) (monicAt n f))
+  ≡ irrI (toℕ e) i ℕ.* (suc (toℕ e) ℕ.* W n ((suc (toℕ j)) ℕ.* (suc (toℕ e))))
+wt-sum n N e i j = trans (sum-mul (irrI (toℕ e) i) (λ (f : Fin (q ^ n)) → suc (toℕ e) ℕ.* Wd (toℕ e) i (toℕ j) (monicAt n f)))
+  (cong (irrI (toℕ e) i ℕ.*_) (trans (sum-mul (suc (toℕ e)) (λ (f : Fin (q ^ n)) → Wd (toℕ e) i (toℕ j) (monicAt n f)))
+    (cong (suc (toℕ e) ℕ.*_) (count-Wd n (toℕ e) i (toℕ j)))))
+
+-- Exchanging the order of the summations over monic polynomials and over pairs.
+FN : ℕ → ℕ → ℕ
+FN N n = sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+     irrI (toℕ e) i ℕ.* (suc (toℕ e) ℕ.* W n ((suc (toℕ j)) ℕ.* (suc (toℕ e)))))))
+
+-- Interchange of two finite sums in ℕ.
+exch : ∀ {m k} (f : Fin m → Fin k → ℕ) → sum (λ i → sum (λ j → f i j)) ≡ sum (λ j → sum (λ i → f i j))
+exch f = ∑-comm f
+
+FN-eq : ∀ N n → n ≤ N → FN N n ≡ n ℕ.* q ^ n
+FN-eq N n le = trans step0 (trans step1 (trans step2 (trans step3 (trans step4 step5))))
+  where
+  Xw : (e : Fin N) → Fin (q ^ suc (toℕ e)) → Fin N → Fin (q ^ n) → ℕ
+  Xw e i j f = wt (toℕ e) i (toℕ j) (monicAt n f)
+  step0 : FN N n ≡ sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+             sum (λ (f : Fin (q ^ n)) → Xw e i j f))))
+  step0 = sum-cong _ _ (λ e → sum-cong _ _ (λ i → sum-cong _ _ (λ j → sym (wt-sum n N e i j))))
+  step1 : sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (j : Fin N) →
+             sum (λ (f : Fin (q ^ n)) → Xw e i j f))))
+          ≡ sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (f : Fin (q ^ n)) →
+             sum (λ (j : Fin N) → Xw e i j f))))
+  step1 = sum-cong _ _ (λ e → sum-cong _ _ (λ i → exch (λ (j : Fin N) (f : Fin (q ^ n)) → Xw e i j f)))
+  step2 : sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) → sum (λ (f : Fin (q ^ n)) →
+             sum (λ (j : Fin N) → Xw e i j f))))
+          ≡ sum (λ (e : Fin N) → sum (λ (f : Fin (q ^ n)) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+             sum (λ (j : Fin N) → Xw e i j f))))
+  step2 = sum-cong _ _ (λ e → exch (λ (i : Fin (q ^ suc (toℕ e))) (f : Fin (q ^ n)) →
+             sum (λ (j : Fin N) → Xw e i j f)))
+  step3 : sum (λ (e : Fin N) → sum (λ (f : Fin (q ^ n)) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+             sum (λ (j : Fin N) → Xw e i j f))))
+          ≡ sum (λ (f : Fin (q ^ n)) → sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+             sum (λ (j : Fin N) → Xw e i j f))))
+  step3 = exch (λ (e : Fin N) (f : Fin (q ^ n)) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+             sum (λ (j : Fin N) → Xw e i j f)))
+  step4 : sum (λ (f : Fin (q ^ n)) → sum (λ (e : Fin N) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+             sum (λ (j : Fin N) → Xw e i j f))))
+          ≡ sum (λ (f : Fin (q ^ n)) → n)
+  step4 = sum-cong _ _ (λ f → per-monic N n le f)
+  step5 : sum (λ (f : Fin (q ^ n)) → n) ≡ n ℕ.* q ^ n
+  step5 = trans (sum-const (q ^ n) n) (ℕP.*-comm (q ^ n) n)
