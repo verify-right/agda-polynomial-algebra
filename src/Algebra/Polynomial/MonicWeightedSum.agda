@@ -42,6 +42,9 @@ open import Algebra.Bundles using (CommutativeRing)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Data.Empty using (⊥-elim)
 import Data.Nat.Properties as ℕP
+open import Data.Nat.Divisibility using (_∣_; _∣?_) renaming (divides to ndivides)
+import Data.Nat.DivMod as ℕDM
+open import Data.Nat.DivMod using (_/_)
 import Data.Fin.Properties as FinP
 open import Algebra.Properties.Monoid.Sum ℕP.+-0-monoid using () renaming (sum to sumℕ)
 
@@ -359,3 +362,55 @@ module Weighted {c ℓ} (R : CommutativeRing c ℓ) (w : Poly → CommutativeRin
   point-identity : ∀ M m → m ℕ.< M →
     powerSum (series (suc M) Lw) (suc m) ≈ CommutativeRing.-_ R (S (suc m))
   point-identity M = LDS.powerSum-series M Lw S Lw-zero (λ m _ → degree-identityℕ m)
+
+  ----------------------------------------------------------------------
+  -- S_r in the form Σ_{π, deg π | r} deg π · w(π)^(r / deg π).
+
+  -- One divisor: Σ_{j<r} [(j+1)(e+1) = r] · Y(j+1) = [(e+1) | r] · Y(r/(e+1)), for e < r.
+  hitJ : ∀ r e (Y : ℕ → Carrier) → suc e ≤ r →
+    sum (λ (j : Fin r) → ind (ℕP._≟_ (suc (toℕ j) ℕ.* suc e) r) × Y (suc (toℕ j)))
+    ≈ ind (suc e ∣? r) × Y (r / suc e)
+  hitJ r e Y le = go (suc e ∣? r)
+    where
+    term : Fin r → Carrier
+    term j = ind (ℕP._≟_ (suc (toℕ j) ℕ.* suc e) r) × Y (suc (toℕ j))
+
+    go : (d : Dec (suc e ∣ r)) → sum term ≈ ind d × Y (r / suc e)
+    go (no ¬d) = trans (sum-zeros term (λ j → trans
+        (×-congˡ (ind-≢ (suc (toℕ j) ℕ.* suc e) r (λ eq → ¬d (ndivides (suc (toℕ j)) (sym≡ eq)))))
+        (×-homo-0 (Y (suc (toℕ j))))))
+      (sym (×-homo-0 (Y (r / suc e))))
+    go (yes (ndivides zero eq)) = ⊥-elim (ℕP.<⇒≢ (ℕP.<-≤-trans ℕ.z<s le) (sym≡ (trans≡ eq (ℕP.*-zeroˡ (suc e)))))
+    go (yes (ndivides (suc k) eq)) = trans (sum-single term j0 off)
+      (trans at-j0 (sym (trans (×-homo-1 _) (refl))))
+      where
+      k≤r : suc k ≤ r
+      k≤r = subst (suc k ≤_) (sym≡ eq) (ℕP.m≤m*n (suc k) (suc e))
+      j0 : Fin r
+      j0 = fromℕ< {k} k≤r
+      e0 : toℕ j0 ≡ k
+      e0 = FinP.toℕ-fromℕ< k≤r
+      q0 : r / suc e ≡ suc k
+      q0 = subst (λ t → t / suc e ≡ suc k) (sym≡ eq) (ℕDM.m*n/n≡m (suc k) (suc e))
+      at-j0 : term j0 ≈ Y (r / suc e)
+      at-j0 = subst (λ t → ind (ℕP._≟_ (suc t ℕ.* suc e) r) × Y (suc t) ≈ Y (r / suc e)) (sym≡ e0)
+        (trans (×-congˡ (ind-≡ (suc k ℕ.* suc e) r (sym≡ eq)))
+          (trans (×-homo-1 (Y (suc k))) (subst (λ t → Y (suc k) ≈ Y t) (sym≡ q0) refl)))
+      off : ∀ j → j ≢ j0 → term j ≈ 0#
+      off j ne = trans (×-congˡ (ind-≢ (suc (toℕ j) ℕ.* suc e) r (λ eq′ → ne (FinP.toℕ-injective
+          (trans≡ (ℕP.suc-injective (ℕP.*-cancelʳ-≡ (suc (toℕ j)) (suc k) (suc e) (trans≡ eq′ eq))) (sym≡ e0))))))
+        (×-homo-0 (Y (suc (toℕ j))))
+
+  -- S r summed over the irreducibles whose degree divides r.
+  Sdiv : ℕ → Carrier
+  Sdiv r = sum (λ (e : Fin r) → sum (λ (i : Fin (q ^ suc (toℕ e))) →
+    (irrI (toℕ e) i ℕ.* suc (toℕ e)) × (ind (suc (toℕ e) ∣? r) × pw (w (monicAt (suc (toℕ e)) i)) (r / suc (toℕ e)))))
+
+  S-divisor : ∀ r → S r ≈ Sdiv r
+  S-divisor r = sum-cong-≋ λ (e : Fin r) → sum-cong-≋ λ i → trans
+    (sum-cong-≋ (λ (j : Fin r) → sym (×-assocˡ (pw (w (monicAt (suc (toℕ e)) i)) (suc (toℕ j)))
+      (irrI (toℕ e) i ℕ.* suc (toℕ e)) (ind (ℕP._≟_ (suc (toℕ j) ℕ.* suc (toℕ e)) r)))))
+    (trans (sym (×-sum (irrI (toℕ e) i ℕ.* suc (toℕ e)) (λ (j : Fin r) →
+        ind (ℕP._≟_ (suc (toℕ j) ℕ.* suc (toℕ e)) r) × pw (w (monicAt (suc (toℕ e)) i)) (suc (toℕ j)))))
+      (×-congʳ (irrI (toℕ e) i ℕ.* suc (toℕ e)) (hitJ r (toℕ e) (pw (w (monicAt (suc (toℕ e)) i)))
+        (FinP.toℕ<n e))))
