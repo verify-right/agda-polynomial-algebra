@@ -258,5 +258,8 @@ module WithDegree (_≟_ : Relation.Binary.Definitions.DecidableEquality A) wher
   clearing-degree : ∀ f {d} (F : Below f (suc d)) k E j → k ≤ E →
     Σ Poly λ B → (Zero B ⊎ Σ ℕ λ e → Degree B e × e ≤ k * d + j)
       × (pow f k *ₚ hasse k (pow f E *ₚ pow X j) ≈ₚ pow f E *ₚ B)
-  clearing-degree f F k E j k≤E with Powers.clearing f F k E j k≤E
-  ... | B , BB , eq = B , zero-or-degree BB , eq
+  clearing-degree f F k E j k≤E = degrees (Powers.clearing f F k E j k≤E)
+    where
+    degrees : ∀ {n} {P : Poly → Set} → Σ Poly (λ B → Below B (suc n) × P B) →
+      Σ Poly λ B → (Zero B ⊎ Σ ℕ λ e → Degree B e × e ≤ n) × P B
+    degrees (B , BB , eq) = B , zero-or-degree BB , eq
