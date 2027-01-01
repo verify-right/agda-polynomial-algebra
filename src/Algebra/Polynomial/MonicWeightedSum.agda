@@ -8,6 +8,7 @@
 --   S_r    = Σ_{(π,h), π monic irreducible, h ≥ 1, h·deg π = r} deg π · w(π)^h   (`S`).
 -- `degree-identity`: n · Lw n = Σ_{r<n} S_{r+1} · Lw (n − (r+1)).
 -- In series form this is T·L′ = L·Σ S_r T^r modulo T^(M+1) for L = Σ_{n ≤ M} Lw n · Tⁿ.
+-- `point-identity`: the power sums of L satisfy powerSum L r = −S_r for 1 ≤ r ≤ M (`Polynomial.LogDerivativeSeries`).
 --
 -- Proof. The factorisation identity `Algebra.Polynomial.MonicGauss.per-monic`, deg f = Σ_{π, h ≥ 1, π^h | f} deg π,
 -- is multiplied by w(f) and summed over f. The monic multiples of π^h of degree n are π^h·g with g monic of
@@ -44,7 +45,7 @@ import Data.Nat.Properties as ℕP
 import Data.Fin.Properties as FinP
 open import Algebra.Properties.Monoid.Sum ℕP.+-0-monoid using () renaming (sum to sumℕ)
 
-open import Algebra.Polynomial.Base isField using (Poly; _≈ₚ_; _*ₚ_; const; 1#; divides)
+open import Algebra.Polynomial.Base isField using (Poly; _≈ₚ_; _*ₚ_; const; 1#; divides; ≈-refl)
 import Algebra.Polynomial.MonogenicField isField _≟_ inverse as MF
 open import Algebra.Polynomial.MonicCount isField _≟_ inverse
 open import Algebra.Polynomial.MonicFactor isField _≟_ inverse nontrivial
@@ -336,3 +337,25 @@ module Weighted {c ℓ} (R : CommutativeRing c ℓ) (w : Poly → CommutativeRin
            (Tm-zero-e (suc (toℕ r))) (Tm-zero-j (suc (toℕ r))))) ⟩
     sum (λ r → S (suc (toℕ r)) * Lr r) ∎
     where open Degree n
+
+  ----------------------------------------------------------------------
+  -- Power sums of the weighted generating polynomial L_w = Σ_{n ≤ M} Lw(n) Tⁿ.
+
+  Lw-zero : Lw 0 ≈ 1ᴿ
+  Lw-zero = trans (+-identityʳ _) (trans (w-cong ≈-refl) w-one)
+
+  open import Polynomial.LogDerivative R using (series)
+  open import Polynomial.PowerSumRecursion R using (powerSum)
+  open import Polynomial.FinSum R using (sum≈sumN)
+  open import Polynomial.BoundedSum R using (sumN)
+  import Polynomial.LogDerivativeSeries R as LDS
+
+  -- The degree identity with a bounded sum over ℕ in place of a sum over Fin.
+  degree-identityℕ : ∀ m → suc m × Lw (suc m) ≈ sumN (suc m) (λ r → S (suc r) * Lw (m ∸ r))
+  degree-identityℕ m = trans (degree-identity (suc m))
+    (sum≈sumN (suc m) (λ r → S (suc r) * Lw (m ∸ r)))
+
+  -- powerSum (L_w truncated at degree M) n = − S_n for 1 ≤ n ≤ M.
+  point-identity : ∀ M m → m ℕ.< M →
+    powerSum (series (suc M) Lw) (suc m) ≈ CommutativeRing.-_ R (S (suc m))
+  point-identity M = LDS.powerSum-series M Lw S Lw-zero (λ m _ → degree-identityℕ m)
