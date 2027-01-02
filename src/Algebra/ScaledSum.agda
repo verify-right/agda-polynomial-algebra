@@ -4,7 +4,8 @@
 --   `×-sum`   : a × Σₖ f k ≈ Σₖ (a × f k);
 --   `sum-×`   : (Σₖ f k) × x ≈ Σₖ (f k × x), for f : Fin n → ℕ;
 --   `sum-trunc`: a sum over Fin (m + d) whose terms vanish from index m on equals the sum over Fin m.
--- These move natural-number multiplicities between the index side and the value side of a double count.
+-- The first two are instances of `Algebra.FinSum.hom`. They move natural-number
+-- multiplicities between the index side and the value side of a double count.
 open import Algebra.Bundles using (CommutativeMonoid)
 module Algebra.ScaledSum {c ℓ} (M : CommutativeMonoid c ℓ) where
 
@@ -20,22 +21,20 @@ open CommutativeMonoid M renaming (_∙_ to _+_; ε to 0#; ∙-cong to +-cong; �
 open import Algebra.Properties.CommutativeMonoid.Sum M using (sum)
 open import Algebra.Properties.CommutativeMonoid.Mult M using (×-distrib-+)
 open import Algebra.Properties.Monoid.Mult monoid using (_×_; ×-homo-+; ×-homo-0; ×-congʳ)
+open import Algebra.FinSum using (hom)
 open import Algebra.FinSumSupport monoid using (sum-zeros)
 open import Relation.Binary.Reasoning.Setoid setoid
 
-×-sum : ∀ {n} a (f : Fin n → Carrier) → a × sum f ≈ sum (λ k → a × f k)
-×-sum {zero} a f = ×-zero a
-  where
+private
   ×-zero : ∀ a → a × 0# ≈ 0#
   ×-zero zero = refl
   ×-zero (suc a) = trans (+-identityˡ _) (×-zero a)
-×-sum {suc n} a f = trans (×-distrib-+ _ _ a) (+-congˡ (×-sum a (f ∘ Fin.suc)))
-  where import Data.Fin.Base as Fin
+
+×-sum : ∀ {n} a (f : Fin n → Carrier) → a × sum f ≈ sum (λ k → a × f k)
+×-sum a = hom monoid (a ×_) (λ x y → ×-distrib-+ x y a) (×-zero a)
 
 sum-× : ∀ {n} (f : Fin n → ℕ) x → sumℕ f × x ≈ sum (λ k → f k × x)
-sum-× {zero} f x = ×-homo-0 x
-sum-× {suc n} f x = trans (×-homo-+ x (f Fin.zero) (sumℕ (f ∘ Fin.suc))) (+-congˡ (sum-× (f ∘ Fin.suc) x))
-  where import Data.Fin.Base as Fin
+sum-× f x = hom monoid (_× x) (×-homo-+ x) (×-homo-0 x) f
 
 sum-trunc : ∀ m d (f : ℕ → Carrier) → (∀ k → m ≤ k → f k ≈ 0#) →
   sum {m ℕ.+ d} (λ k → f (toℕ k)) ≈ sum {m} (λ k → f (toℕ k))

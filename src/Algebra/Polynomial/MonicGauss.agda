@@ -46,6 +46,7 @@ open import Algebra.Properties.Monoid.Sum ℕP.+-0-monoid using (sum)
 open import Algebra.FinSumSupport ℕP.+-0-monoid using (sum-single; sum-zeros)
 open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid
   using (∑-comm; sum-cong-≗; ∑-distrib-+)
+open import Algebra.Properties.Semiring.Sum ℕP.+-*-semiring using (*-distribˡ-sum)
 
 open import Algebra.Polynomial.Base isField
 open import Algebra.Polynomial.Degree isField _≟_ hiding (module Domain)
@@ -64,9 +65,7 @@ open import Algebra.Polynomial.MonicDivisorSum isField _≟_ inverse nontrivial 
 
 -- A constant multiple moves out of a sum.
 sum-mul : ∀ {n} (c : ℕ) (f : Fin n → ℕ) → sum (λ i → c ℕ.* f i) ≡ c ℕ.* sum f
-sum-mul {zero} c f = sym (ℕP.*-zeroʳ c)
-sum-mul {suc n} c f = trans (cong (c ℕ.* f Fin.zero ℕ.+_) (sum-mul c (f ∘ Fin.suc)))
-  (sym (ℕP.*-distribˡ-+ c (f Fin.zero) (sum (f ∘ Fin.suc))))
+sum-mul c f = sym (*-distribˡ-sum c f)
 
 -- Summing a constant.
 sum-const : ∀ n c → sum (λ (_ : Fin n) → c) ≡ n ℕ.* c

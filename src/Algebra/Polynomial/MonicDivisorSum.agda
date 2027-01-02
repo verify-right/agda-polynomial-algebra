@@ -42,6 +42,7 @@ open import Algebra.Properties.Monoid.Sum ℕP.+-0-monoid using (sum)
 open import Algebra.FinSumSupport ℕP.+-0-monoid using (sum-single; sum-zeros)
 open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid
   using (∑-comm; sum-cong-≗; ∑-distrib-+)
+open import Algebra.Properties.Semiring.Sum ℕP.+-*-semiring using (*-distribʳ-sum)
 
 open import Algebra.Polynomial.Base isField
 open import Algebra.Polynomial.Degree isField _≟_ hiding (module Domain)
@@ -73,9 +74,7 @@ ind-cong (no _) (no _) _ _ = refl
 
 -- Summing a constant multiple.
 sum-scale : ∀ {n} (f : Fin n → ℕ) (c : ℕ) → sum (λ i → f i ℕ.* c) ≡ sum f ℕ.* c
-sum-scale {zero} f c = refl
-sum-scale {suc n} f c = trans (cong (f Fin.zero ℕ.* c ℕ.+_) (sum-scale (f ∘ Fin.suc) c))
-  (sym (ℕP.*-distribʳ-+ c (f Fin.zero) (sum (f ∘ Fin.suc))))
+sum-scale f c = sym (*-distribʳ-sum c f)
 
 sum-zero-ℕ : ∀ {n} (f : Fin n → ℕ) → (∀ i → f i ≡ 0) → sum f ≡ 0
 sum-zero-ℕ f z = sum-zeros f z
