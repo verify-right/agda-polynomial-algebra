@@ -11,7 +11,7 @@ open import Polynomial.ListRing R
 open import Polynomial.ListTaylor R using (minus)
 open import Polynomial.UnitNodeVanishing R using (Unit; Sep; sep-nil; sep-cons; Lt; eval-minus; coeff-minus)
 open CommutativeRing R using (Carrier; 0#; 1#; _+_; _*_; -_; _≈_; refl; sym; trans; zeroˡ; zeroʳ)
-  renaming (*-cong to *ᴿ-cong; +-cong to +ᴿ-cong; *-assoc to *ᴿ-assoc; *-comm to *ᴿ-comm; +-inverseʳ to +-inverseʳᴿ;
+  renaming (*-cong to *ᴿ-cong; +-cong to +ᴿ-cong; *-assoc to *ᴿ-assoc; *-comm to *ᴿ-comm;
             +-comm to +ᴿ-comm; +-identityˡ to +ᴿ-identityˡ; +-identityʳ to +ᴿ-identityʳ; *-identityʳ to *ᴿ-identityʳ;
             +-assoc to +ᴿ-assoc)
 open import Level using (_⊔_)
@@ -80,7 +80,7 @@ Lt-mono m≤n lp i n≤i = lp i (NP.≤-trans m≤n n≤i)
 Lt-minus : ∀ n a q → Lt n q → Lt (suc n) (q *ₚ minus a)
 Lt-minus n a q lq zero ()
 Lt-minus n a q lq (suc k) (s≤s n≤k) =
-  trans (coeff-minus q a k) (trans (+ᴿ-cong (*ᴿ-cong refl (lq (suc k) (NP.≤-step n≤k))) (lq k n≤k)) (trans (+ᴿ-cong (zeroʳ _) refl) (+ᴿ-identityˡ 0#)))
+  trans (coeff-minus q a k) (trans (+ᴿ-cong (*ᴿ-cong refl (lq (suc k) (NP.m≤n⇒m≤1+n n≤k))) (lq k n≤k)) (trans (+ᴿ-cong (zeroʳ _) refl) (+ᴿ-identityˡ 0#)))
 
 Lt-Bprod : ∀ bs → Lt (suc (length bs)) (Bprod bs)
 Lt-Bprod [] (suc i) _ = refl

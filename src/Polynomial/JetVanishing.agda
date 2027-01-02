@@ -35,7 +35,7 @@ low-prod (a ∷ p) g i z = trans (coeff-*-cons a p g i) (trans (+ᴿ-cong (trans
   where
   rest : ∀ i → (∀ j → j ≤ i → coeff g j ≈ 0#) → coeff (0# ∷ p *ₚ g) i ≈ 0#
   rest zero _ = refl
-  rest (suc i) z = low-prod p g i (λ j j≤i → z j (NP.≤-step j≤i))
+  rest (suc i) z = low-prod p g i (λ j j≤i → z j (NP.m≤n⇒m≤1+n j≤i))
 
 low-tail : ∀ p g n → (∀ k → k < n → coeff g k ≈ 0#) → coeff (0# ∷ p *ₚ g) n ≈ 0#
 low-tail p g zero _ = refl

@@ -11,7 +11,7 @@ module Polynomial.DualFunctional {κ ℓ} (R : CommutativeRing κ ℓ) where
 open import Polynomial.ListRing R
 open import Polynomial.ListTaylor R using (pow)
 open import Polynomial.BoundedSum R using (sumN; sumN-cong; sumN-zero; sumN-single)
-open import Polynomial.MonicBasisExpansion R using (lincomb; lincomb-cong; coeff-lincomb)
+open import Polynomial.MonicBasisExpansion R using (lincomb; lincomb-cong)
 open import Polynomial.MonomialExpansion R using (kron; kron-refl; kron-neq; kron-off; coeff-pow-X; coeff-lincomb)
 open import Polynomial.UnitNodeVanishing R using (Lt)
 import Polynomial.AntiTriangularSolve R as ATS

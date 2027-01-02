@@ -12,7 +12,7 @@ open import Polynomial.ListRing R
 open import Polynomial.ListTaylor R
 open import Polynomial.HermiteJets R using (coeff0-taylor′)
 open CommutativeRing R using (Carrier; 0#; 1#; _+_; _*_; -_; _≈_; refl; sym; trans; zeroˡ; zeroʳ)
-  renaming (*-cong to *ᴿ-cong; +-cong to +ᴿ-cong; *-assoc to *ᴿ-assoc; +-inverseʳ to +-inverseʳᴿ; +-comm to +ᴿ-comm; +-assoc to +ᴿ-assoc; +-identityˡ to +ᴿ-identityˡ)
+  renaming (*-cong to *ᴿ-cong; +-cong to +ᴿ-cong; *-assoc to *ᴿ-assoc; +-comm to +ᴿ-comm; +-assoc to +ᴿ-assoc; +-identityˡ to +ᴿ-identityˡ)
 open import Level using (_⊔_)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _<_; z≤n; s≤s)
 open import Data.List.Base using (List; []; _∷_; length)
@@ -82,7 +82,7 @@ Lt-factor n a q lt k n≤k = go (length q) k n≤k (NP.m≤n+m (length q) k)
     (- a) * coeff q (suc k) + coeff q k        ≈⟨ sym (coeff-minus q a k) ⟩
     coeff (q *ₚ minus a) (suc k)               ≈⟨ lt (suc k) (s≤s n≤k) ⟩
     0# ∎
-    where tail = go j (suc k) (NP.≤-step n≤k) (≡.subst (length q ≤_) (NP.+-suc k j) l)
+    where tail = go j (suc k) (NP.m≤n⇒m≤1+n n≤k) (≡.subst (length q ≤_) (NP.+-suc k j) l)
 
 -- Vanishing at unit-separated nodes.
 zero-of-values : ∀ as → Sep as → ∀ p → Lt (length as) p → All (λ a → eval p a ≈ 0#) as → p ≈ₚ []

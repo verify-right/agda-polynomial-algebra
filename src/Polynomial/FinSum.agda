@@ -23,11 +23,11 @@ sum≈sumN (suc n) g = trans (+ᴿ-cong refl (sum≈sumN n (λ k → g (suc k)))
 -- Sums over Fin (m * n) are nested sums over Fin m and Fin n.
 
 open import Algebra.FinSumBlocks (CommutativeRing.+-monoid R) using (sum-+; sum-*)
-open import Data.Fin.Base using (inject+; raise; combine)
+open import Data.Fin.Base using (_↑ˡ_; _↑ʳ_; combine)
 
 -- sum over Fin (n + k) splits into the first n and the last k indices
 sum-split : ∀ n k (f : Fin (n ℕ.+ k) → Carrier) →
-            sum f ≈ sum (λ i → f (inject+ k i)) + sum (λ j → f (raise n j))
+            sum f ≈ sum (λ i → f (i ↑ˡ k)) + sum (λ j → f (n ↑ʳ j))
 sum-split = sum-+
 
 sum-nested : ∀ m n (f : Fin (m ℕ.* n) → Carrier) →
